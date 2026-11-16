@@ -2,3 +2,5 @@
 *Zone.Identifier
 __pycache__/
 *.pyc
+frontend/node_modules/
+frontend/dist/

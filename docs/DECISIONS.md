@@ -1562,3 +1562,27 @@ D-070 (отдача файлов), D-097 (HEIC только вложением).
 (`tests/test_module3_units.py`) требует `-m 700` отдельной строкой.
 Почему: в `tmp` лежат недогруженные и ещё не проверенные файлы учеников; им не нужен ни один читатель, кроме `judge`.
 Связи: D-080 (`Incoming`), D-099, D-100 (reaper в `tmp`), D-104.
+
+### D-106. Веб-интерфейс: стек, раскладка `frontend/`, Node только для разработки
+2026-11-17 · принято · 5.1a
+Модуль 5 начинается в ветке `module-5` от `master` (метка `module-4b-done`). Интерфейс — каталог `frontend/` в корне
+репозитория: Vite + React + TypeScript (strict, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`), npm с
+`package-lock.json` и `npm ci`. Node 24 LTS — только на машине разработчика (nvm в домашнем каталоге через прокси, без
+sudo); на установку попадает собранный `frontend/dist`, Node там не нужен. `engine-strict` и точные версии
+(`save-exact`). Пакеты сессии 5.1 согласованы владельцем: react, react-dom, react-router (мажор 7, библиотечный режим),
+@tanstack/react-query, openapi-fetch, @fontsource/golos-text, @fontsource/onest, @fontsource/jetbrains-mono; dev — vite,
+@vitejs/plugin-react, typescript, @types/react, @types/react-dom, openapi-typescript, vitest, eslint, typescript-eslint,
+eslint-plugin-react-hooks; каждый ставится на том этапе, где появляется. Версии — последние, вышедшие не позже
+~10 ноября, кроме eslint 10.15.0 и typescript-eslint 8.73.0: только в них исправлен DoS `minimatch`
+(GHSA-g3hv-75wg-m249), `npm audit` — 0. TypeScript — 5.9: и typescript-eslint (`<6.1`), и openapi-typescript (`^5`)
+не поддерживают 6 и 7. Конфиг линтера — `eslint.config.js`: TypeScript-конфиг ESLint читает только через пакет `jiti`,
+которого нет в списке; `vite.config.ts` проверяется отдельным `tsconfig.node.json`. Линтер запрещает
+`dangerouslySetInnerHTML` и присваивание `innerHTML`/`outerHTML` в `src/` (недоверенный текст — только как текст,
+`ADMIN_API.md` §4.1). Проверки: `npm run check` = `tsc --noEmit` + eslint (`strictTypeChecked`, хуки React) + vitest
+(логика без DOM; Playwright не используется). Цепочка перед коммитом: `tests` (без базы) && `tests/pg` &&
+`(cd frontend && npm run check)`. Dev: Vite на `http://localhost:5173` проксирует `/api` на `127.0.0.1:8000`,
+`JUDGE_PUBLIC_ORIGIN=http://localhost:5173`; Origin прокси не меняет. Сборка без `data:` (`assetsInlineLimit: 0`) и с
+`manifest.json` (для проверки бюджета).
+Почему: отдельный каталог со своим менеджером пакетов не смешивается с Python-частью; точные версии и `npm ci` дают
+воспроизводимую сборку; строгий TypeScript и запрет HTML из строк — первая защита от ошибок с недоверенным текстом.
+Связи: `FRONTEND.md`; D-107 (типы и клиент), D-108 (отдача `dist`).

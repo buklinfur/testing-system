@@ -22,6 +22,7 @@ docs/
   FILES.md                    отдача файлов: тип по имени и содержимому, заголовки безопасности, ETag
   ROADMAP.md                  где проект сейчас, порядок модулей, обязательства следующим модулям
   DECISIONS.md                журнал решений D-001…
+  FRONTEND.md                 веб-интерфейс: Node, dev-стек, сборка, проверки
   openapi-admin.json          OpenAPI админского и auth API (tools/gen-openapi.py)
   openapi-student.json        OpenAPI API ученика и auth API (tools/gen-openapi.py)
 backend/app/models.py         модели SQLAlchemy 2.0 (PostgreSQL)
@@ -32,6 +33,7 @@ protocol/                     общий код бэкенда, воркера �
 backend/app/                  models, queue, worker_api, internal_main, public_main + auth_api (вход), auth/ (аккаунты,
                               сессии, 2FA), problems/ (импорт задач), contests/ (контесты и правила доступа), judgectl/ (консоль; admin_cli — старый алиас),
                               maintenance (reaper)
+frontend/                     веб-интерфейс: Vite + React + TypeScript (docs/FRONTEND.md)
 deploy/                       systemd-юниты, примеры env, install-wsl.sh, setup-postgres.sh
 backend/migrations/           миграции Alembic
 tests/                        автотесты (python -m unittest discover -s tests -t .); tests/pg нужна PostgreSQL (docs/DEPLOY_WSL2.md, раздел 9)
