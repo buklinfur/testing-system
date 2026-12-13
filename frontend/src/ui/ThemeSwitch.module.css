@@ -1,0 +1,31 @@
+.switch {
+  display: inline-flex;
+  flex: none;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, var(--bar-4), var(--bar-2));
+  box-shadow:
+    inset 0 2px 4px rgb(0 0 0 / 35%),
+    0 1px 0 rgb(255 255 255 / 50%);
+}
+.option {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: var(--touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  opacity: 0.65;
+  cursor: pointer;
+}
+.option svg {
+  width: 26px;
+  height: 26px;
+}
+.option[aria-checked="true"] {
+  opacity: 1;
+  background: radial-gradient(circle at 50% 25%, #ffffff 0 35%, #e2f2ff 70%, #b6dcf7 100%);
+  box-shadow: 0 2px 5px rgb(0 0 0 / 30%);
+}

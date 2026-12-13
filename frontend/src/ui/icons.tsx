@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from "react";
 
 /**
- * Sketch of the own icon set (brief §1): slightly volumetric — a vertical gradient, a dark rim and a white highlight
+ * The own icon set (STYLE_BRIEF.md §1): slightly volumetric — a vertical gradient, a dark rim and a white highlight
  * in the upper half. 32×32, drawn here, no outside artwork. Decorative: the label next to the icon carries the meaning.
  */
 
@@ -20,7 +20,7 @@ function Icon({ tone, children }: { tone: Tone; children: (fill: string, rim: st
   const id = useId();
   const [light, base, rim] = TONES[tone];
   return (
-    <svg className="kit-icon" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false">
+    <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id={`${id}g`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={light} />
@@ -149,11 +149,3 @@ export function IconAuto({ tone = "silver" }: { tone?: Tone }) {
     </Icon>
   );
 }
-
-export const NAV = [
-  { label: "Контесты", Icon: IconContests },
-  { label: "Лента", Icon: IconFeed },
-  { label: "Мои работы", Icon: IconWorks },
-  { label: "Материалы", Icon: IconMaterials },
-  { label: "Профиль", Icon: IconProfile },
-] as const;

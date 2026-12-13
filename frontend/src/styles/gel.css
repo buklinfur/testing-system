@@ -1,0 +1,114 @@
+/*
+ * The colour sets of the gels: an element with data-gel="<kind>" gets --g1 (top), --g2 (middle, under the text),
+ * --g3 (bottom), --g-text, --g-rim, --g-glow. The surface itself (gradient, highlight, shadow) is drawn by each
+ * component; the pairs --g-text on --g2 are checked for AA in tokens.test.ts.
+ */
+
+[data-gel] {
+  --g1: var(--gel-default-1);
+  --g2: var(--gel-default-2);
+  --g3: var(--gel-default-3);
+  --g-text: var(--gel-default-text);
+  --g-rim: var(--gel-default-rim);
+  --g-glow: var(--gel-default-glow);
+  --g-label-shadow: var(--gel-soft-shadow);
+}
+[data-gel="primary"] {
+  --g1: var(--gel-primary-1);
+  --g2: var(--gel-primary-2);
+  --g3: var(--gel-primary-3);
+  --g-text: var(--gel-primary-text);
+  --g-rim: var(--gel-primary-rim);
+  --g-glow: var(--gel-primary-glow);
+  --g-label-shadow: var(--gel-label-shadow);
+}
+[data-gel="danger"] {
+  --g1: var(--gel-danger-1);
+  --g2: var(--gel-danger-2);
+  --g3: var(--gel-danger-3);
+  --g-text: var(--gel-danger-text);
+  --g-rim: var(--gel-danger-rim);
+  --g-glow: var(--gel-danger-glow);
+  --g-label-shadow: var(--gel-label-shadow);
+}
+[data-gel="success"] {
+  --g1: var(--gel-success-1);
+  --g2: var(--gel-success-2);
+  --g3: var(--gel-success-3);
+  --g-text: var(--gel-success-text);
+  --g-rim: var(--gel-success-rim);
+  --g-glow: var(--gel-success-glow);
+  --g-label-shadow: var(--gel-label-shadow);
+}
+[data-gel="partial"] {
+  --g1: var(--gel-partial-1);
+  --g2: var(--gel-partial-2);
+  --g3: var(--gel-partial-3);
+  --g-text: var(--gel-partial-text);
+  --g-rim: var(--gel-partial-rim);
+  --g-glow: var(--gel-partial-glow);
+  --g-label-shadow: 0 1px 0 rgb(255 255 255 / 50%);
+}
+[data-gel="wait"] {
+  --g1: var(--gel-wait-1);
+  --g2: var(--gel-wait-2);
+  --g3: var(--gel-wait-3);
+  --g-text: var(--gel-wait-text);
+  --g-rim: var(--gel-wait-rim);
+  --g-glow: var(--gel-wait-glow);
+  --g-label-shadow: 0 1px 0 rgb(255 255 255 / 50%);
+}
+[data-gel="muted"] {
+  --g1: var(--gel-muted-1);
+  --g2: var(--gel-muted-2);
+  --g3: var(--gel-muted-3);
+  --g-text: var(--gel-muted-text);
+  --g-rim: var(--gel-muted-rim);
+  --g-glow: var(--gel-muted-glow);
+  --g-label-shadow: 0 1px 0 rgb(255 255 255 / 50%);
+}
+[data-gel="sys"] {
+  --g1: var(--gel-sys-1);
+  --g2: var(--gel-sys-2);
+  --g3: var(--gel-sys-3);
+  --g-text: var(--gel-sys-text);
+  --g-rim: var(--gel-sys-rim);
+  --g-glow: var(--gel-sys-glow);
+  --g-label-shadow: var(--gel-label-shadow);
+}
+[data-gel="grade"] {
+  --g1: var(--gel-grade-1);
+  --g2: var(--gel-grade-2);
+  --g3: var(--gel-grade-3);
+  --g-text: var(--gel-grade-text);
+  --g-rim: var(--gel-grade-rim);
+  --g-glow: var(--gel-grade-glow);
+  --g-label-shadow: var(--gel-label-shadow);
+}
+[data-gel="gold"] {
+  --g1: var(--gel-gold-1);
+  --g2: var(--gel-gold-2);
+  --g3: var(--gel-gold-3);
+  --g-text: var(--gel-gold-text);
+  --g-rim: var(--gel-gold-rim);
+  --g-glow: var(--gel-gold-glow);
+  --g-label-shadow: 0 1px 0 rgb(255 255 255 / 50%);
+}
+[data-gel="silver"] {
+  --g1: var(--gel-silver-1);
+  --g2: var(--gel-silver-2);
+  --g3: var(--gel-silver-3);
+  --g-text: var(--gel-silver-text);
+  --g-rim: var(--gel-silver-rim);
+  --g-glow: var(--gel-silver-glow);
+  --g-label-shadow: 0 1px 0 rgb(255 255 255 / 50%);
+}
+[data-gel="bronze"] {
+  --g1: var(--gel-bronze-1);
+  --g2: var(--gel-bronze-2);
+  --g3: var(--gel-bronze-3);
+  --g-text: var(--gel-bronze-text);
+  --g-rim: var(--gel-bronze-rim);
+  --g-glow: var(--gel-bronze-glow);
+  --g-label-shadow: 0 1px 0 rgb(255 255 255 / 50%);
+}

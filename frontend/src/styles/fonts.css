@@ -1,5 +1,8 @@
-/* Fonts of the sketches (dev only): PT Sans (chosen in 4.1) and JetBrains Mono, cyrillic + latin, woff2 only.
-   The build gets them in stage 4.2 (src/styles/fonts.css). Ranges: unicode.json of each package. */
+/*
+ * Fonts (D-110): PT Sans for the text, JetBrains Mono for code, verdict codes, the LCD and places. Own @font-face
+ * on the woff2 files of @fontsource (their CSS would also pull woff), cyrillic + latin only, ranges from unicode.json
+ * of each package. The files land in dist/assets with a hash (immutable cache, D-109).
+ */
 
 @font-face {
   font-family: "PT Sans";

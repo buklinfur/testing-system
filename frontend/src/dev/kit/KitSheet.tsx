@@ -1,501 +1,335 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useState } from "react";
 
-import { IconAuto, IconFeed, IconMaterials, IconMoon, IconProfile, IconSun, NAV } from "./icons.tsx";
+import { STUDENT_NAV } from "../../layout/nav.ts";
+import { AppShell } from "../../layout/AppShell.tsx";
+import { VERDICT_SHORT } from "../../strings.ts";
+import { Banners88 } from "../../ui/Banners88.tsx";
+import { Button } from "../../ui/Button.tsx";
+import { EmptyState } from "../../ui/EmptyState.tsx";
+import { ErrorState } from "../../ui/ErrorState.tsx";
+import { Field, TextInput } from "../../ui/Field.tsx";
+import { Guestbook } from "../../ui/Guestbook.tsx";
+import { IconAuto, IconMoon, IconSun } from "../../ui/icons.tsx";
+import { LcdCounter } from "../../ui/LcdCounter.tsx";
+import { Marquee } from "../../ui/Marquee.tsx";
+import { ModuleBlock } from "../../ui/ModuleBlock.tsx";
+import { Skeleton } from "../../ui/Skeleton.tsx";
+import { Spinner } from "../../ui/Spinner.tsx";
+import { useToast } from "../../ui/Toast.tsx";
+import { GradeBadge, PlaceBadge, StatusBadge, VerdictBadge } from "../../ui/VerdictBadge.tsx";
 
 /**
- * The sheet of sketches with the owner's choice of 4.1 (D-110). Throwaway markup: stage 4.2 builds the real
- * components (src/ui/) from it and rebuilds this page on them. The texts are placeholders: the wording is chosen with
- * strings.ts in 4.2.
+ * The sheet of /dev/kit: every element of STYLE_BRIEF.md §9 on the real components (src/ui, src/layout). The
+ * texts of the samples are samples; the texts of the interface come from strings.ts.
  */
-export function KitSheet({ phone }: { phone: boolean }) {
+export function KitSheet() {
   return (
-    <div className="kit-page">
-      <div className="sky-layer" aria-hidden="true">
-        <Bubbles count={9} />
+    <AppShell
+      aside={
+        <ModuleBlock title="Загрузка" color="green">
+          <LcdCounter queue={3} judging={5} />
+        </ModuleBlock>
+      }
+    >
+      <ModuleBlock title="1. Небо D — фон всей страницы">
+        <p>
+          Холм слева, вода на всю ширину позади него, пузыри. Ниже — «окно» без панелей: через него видно небо; холм и
+          вода — у нижнего края окна браузера.
+        </p>
+      </ModuleBlock>
+      <div className="kit-window">
+        <p className="kit-note">окно в небо</p>
       </div>
-      <main className="kit-sheet">
-        <h1 className="kit-title">Solvr · эскизы оболочки {phone ? "(375 px)" : "(широкий экран)"}</h1>
-        <p className="kit-lead">Выбранное в 4.1 (D-110). Компоненты по нему — этап 4.2.</p>
-        <SkySection />
-        <LogoSection />
-        <HeaderSection />
-        <BottomBarSection />
-        <ButtonSection />
-        <ModuleSection />
-        <VerdictSection />
-        <ThemeButtonSection />
-        <LcdSection />
-        <FontSection />
-        <VibeSection />
-      </main>
-      <BottomBar className="bbar-live" />
-    </div>
+
+      <ModuleBlock title="2. Шапка и нижняя панель">
+        <p>
+          Широкий экран — стеклянная шапка сверху (надпись, разделы, тема). 375 px — узкая стеклянная полоса с надписью
+          и глянцевая нижняя панель; тема там — в профиле (этап 6).
+        </p>
+      </ModuleBlock>
+
+      <ButtonsBlock />
+      <FieldsBlock />
+      <ModulesBlock />
+      <VerdictsBlock />
+      <LoadBlock />
+      <WaitingBlock />
+      <StatesBlock />
+      <StandingsBlock />
+      <Guestbook
+        entries={[
+          { id: 1, author: "Мария Ивановна", at: "12.12.2026, 18:40", text: "Хорошее решение, но проверь пустой ввод." },
+          { id: 2, author: "Мария Ивановна", at: "13.12.2026, 09:15", text: "Теперь всё верно.\nЗачтено." },
+        ]}
+      />
+      <Guestbook title="Гостевая книга — пустая" entries={[]} />
+      <MarqueeBlock />
+      <ToastBlock />
+      <FontsBlock />
+      <IconsBlock />
+    </AppShell>
   );
 }
 
-function Section(props: { n: number; title: string; look: string; children: ReactNode }) {
+function ButtonsBlock() {
   return (
-    <section className="kit-section">
-      <h2>
-        {props.n}. {props.title}
-      </h2>
-      <p className="kit-look">На что смотреть: {props.look}</p>
-      <div className="kit-variants">{props.children}</div>
-    </section>
+    <ModuleBlock title="3. Кнопки">
+      <div className="kit-row">
+        <Button>Обычная</Button>
+        <Button kind="primary">Отправить</Button>
+        <Button kind="danger">Удалить</Button>
+        <Button kind="success">Начать контест</Button>
+        <Button kind="primary" aria-pressed="true">
+          Нажатая
+        </Button>
+        <Button kind="primary" disabled>
+          Отключена
+        </Button>
+      </div>
+      <p className="kit-note">Нажми и держи — блик гаснет; Tab — голубое кольцо фокуса.</p>
+    </ModuleBlock>
   );
 }
 
-function Variant(props: { letter: string; name: string; wide?: boolean; children: ReactNode }) {
+function FieldsBlock() {
   return (
-    <figure className={props.wide === true ? "kit-variant kit-variant--wide" : "kit-variant"}>
-      <figcaption>
-        <b>{props.letter}</b> · {props.name}
-      </figcaption>
-      <div className="kit-variant-body">{props.children}</div>
-    </figure>
+    <ModuleBlock title="4. Поля ввода">
+      <div className="kit-grid">
+        <TextInput label="Логин" autoComplete="off" placeholder="ivan.petrov" />
+        <TextInput label="Пароль" type="password" hint="Не меньше 10 символов." />
+        <TextInput label="Код из приложения" inputMode="numeric" error="Код не подошёл, попробуйте ещё раз." />
+        <TextInput label="Отключено" disabled value="нельзя менять" readOnly />
+        <Field label="Язык">
+          {(control) => (
+            <select {...control} style={{ minHeight: 44, borderRadius: 10, padding: "0 8px" }}>
+              <option>Python 3</option>
+              <option>C++ 17</option>
+            </select>
+          )}
+        </Field>
+      </div>
+    </ModuleBlock>
   );
 }
 
-/* ---------------------------------------------------------------------------------------------------- bubbles */
+function ModulesBlock() {
+  return (
+    <ModuleBlock title="5. Блоки-модули" color="orange">
+      <p>Три цвета полосы — по типу раздела:</p>
+      <div className="kit-grid">
+        {(["blue", "green", "orange"] as const).map((c) => (
+          <ModuleBlock key={c} title={c === "blue" ? "Условие" : c === "green" ? "Мои работы" : "Объявление"} color={c} level={3}>
+            <p>
+              Текст на непрозрачной панели. <a href="#kit">Ссылка</a> и{" "}
+              <a href="/dev/kit">посещённая ссылка</a>.
+            </p>
+          </ModuleBlock>
+        ))}
+      </div>
+    </ModuleBlock>
+  );
+}
 
-/**
- * Fixed positions (not random: the same picture on every reload). Each bubble: left %, size px, duration s, delay s;
- * --y is where it stays when motion is reduced.
- */
-const BUBBLES: readonly (readonly [number, number, number, number])[] = [
-  [6, 38, 26, 0], [18, 22, 19, -6], [29, 54, 31, -14], [41, 18, 17, -3], [52, 30, 23, -11],
-  [63, 46, 29, -20], [72, 20, 18, -8], [81, 34, 25, -16], [90, 26, 21, -4], [12, 16, 15, -9],
-];
+const TEST_NO: Record<string, number> = { WA: 7, PE: 4, TL: 3, ML: 12, RE: 2, OL: 5 };
 
-function Bubbles({ count }: { count: number }) {
+function VerdictsBlock() {
+  const [again, setAgain] = useState(0);
+  return (
+    <ModuleBlock title="6. Капсулы вердиктов и оценок">
+      <div className="kit-row">
+        {Object.keys(VERDICT_SHORT).map((code) => (
+          <VerdictBadge
+            key={code === "OK" ? `OK-${String(again)}` : code}
+            verdict={code}
+            testNo={TEST_NO[code] ?? null}
+            score={60}
+            maxScore={100}
+            celebrate={code === "OK"}
+            title={`(полное название с сервера для ${code})`}
+          />
+        ))}
+        <VerdictBadge verdict="XX" />
+      </div>
+      <div className="kit-row" style={{ marginTop: 12 }}>
+        <StatusBadge status="queued" />
+        <StatusBadge status="judging" />
+        <GradeBadge kind="points" score={8} max={10} />
+        <GradeBadge key={`p-${String(again)}`} kind="passed" passed celebrate />
+        <GradeBadge kind="passed" passed={false} />
+        <Button
+          onClick={() => {
+            setAgain((n) => n + 1);
+          }}
+        >
+          Повторить искорку
+        </Button>
+      </div>
+      <p className="kit-note">
+        «XX» — неизвестный код: показывается как есть. Подписи — strings.ts; полное название — подсказка с сервера.
+      </p>
+    </ModuleBlock>
+  );
+}
+
+function LoadBlock() {
+  return (
+    <ModuleBlock title="7. LCD-табло и баннеры 88×31" color="green">
+      <div className="kit-row">
+        <LcdCounter queue={0} judging={0} />
+        <LcdCounter queue={3} judging={5} />
+        <LcdCounter queue={1234} judging={12} />
+      </div>
+      <div style={{ marginTop: 12 }}>
+        <Banners88 />
+      </div>
+    </ModuleBlock>
+  );
+}
+
+function WaitingBlock() {
+  return (
+    <ModuleBlock title="8. Ожидание: индикатор и скелетоны">
+      <div className="kit-row">
+        <Spinner size="s" />
+        <Spinner />
+        <Spinner size="l" />
+      </div>
+      <div style={{ marginTop: 12 }}>
+        <Skeleton lines={4} />
+      </div>
+    </ModuleBlock>
+  );
+}
+
+function StatesBlock() {
   return (
     <>
-      {BUBBLES.slice(0, count).map(([left, size, dur, delay], i) => (
-        <span
-          key={i}
-          className="bubble"
-          style={
-            {
-              left: `${String(left)}%`,
-              width: size,
-              height: size,
-              animationDuration: `${String(dur)}s`,
-              animationDelay: `${String(delay)}s`,
-              "--y": `${String((i * 37) % 80 + 8)}%`,
-            } as CSSProperties
-          }
-        />
-      ))}
+      <EmptyState action={<Button kind="primary">К контестам</Button>}>
+        Здесь появятся ваши работы, когда вы что-нибудь сдадите.
+      </EmptyState>
+      <ErrorState
+        title="Сервер недоступен"
+        onRetry={() => {
+          /* sample */
+        }}
+      >
+        Проверьте интернет и попробуйте ещё раз.
+      </ErrorState>
     </>
   );
 }
 
-/* ---------------------------------------------------------------------------------------------------- 1. sky */
-
-function SkySection() {
-  return (
-    <Section n={1} title="Фон-небо — D" look="день, холм слева, вода на всю ширину позади; в тёмной теме — ночь.">
-      <Variant letter="D" name="Холм и вода" wide>
-        <div className="sky-tile sky-d">
-          <Bubbles count={5} />
-        </div>
-      </Variant>
-    </Section>
-  );
-}
-
-/* ---------------------------------------------------------------------------------------------------- 2. logo */
-
-/** «Solvr»: glossy letters with a light reflection (22 %). */
-function Logo() {
-  return (
-    <span className="logo-r">
-      <span className="logo logo-a">Solvr</span>
-      <span className="logo-mirror" aria-hidden="true">
-        <span className="logo logo-a">Solvr</span>
-      </span>
-    </span>
-  );
-}
-
-function LogoSection() {
-  return (
-    <Section n={2} title="Надпись «Solvr»" look="глянцевые буквы с лёгким отражением; на синей полосе и на стеклянной шапке.">
-      <Variant letter="A" name="С отражением 22 %" wide>
-        <div className="logo-stage">
-          <Logo />
-        </div>
-        <div className="hdr hdr-c logo-on-glass">
-          <Logo />
-        </div>
-      </Variant>
-    </Section>
-  );
-}
-
-/* ---------------------------------------------------------------------------------------------------- header, theme */
-
-type Theme = "light" | "dark" | "auto";
-const THEME_NAME: Record<Theme, string> = { light: "светлая", dark: "тёмная", auto: "как в системе" };
-
-function ThemeSwitch() {
-  const [mode, setMode] = useState<Theme>("auto");
-  return (
-    <div className="theme-seg" role="radiogroup" aria-label="Тема">
-      {(["light", "dark", "auto"] as const).map((m) => (
-        <button
-          key={m}
-          type="button"
-          role="radio"
-          aria-checked={mode === m}
-          aria-label={THEME_NAME[m]}
-          title={THEME_NAME[m]}
-          className={mode === m ? "is-on" : undefined}
-          onClick={() => {
-            setMode(m);
-          }}
-        >
-          {m === "light" ? <IconSun /> : m === "dark" ? <IconMoon /> : <IconAuto />}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function Header() {
-  return (
-    <header className="hdr hdr-c">
-      <Logo />
-      <nav className="nav nav-c" aria-label="Разделы">
-        {NAV.map(({ label }, i) => (
-          <a
-            key={label}
-            href="#kit-nav"
-            className={i === 1 ? "is-current" : undefined}
-            aria-current={i === 1 ? "page" : undefined}
-          >
-            {label}
-          </a>
-        ))}
-      </nav>
-      <ThemeSwitch />
-    </header>
-  );
-}
-
-function HeaderSection() {
-  return (
-    <Section n={3} title="Шапка (широкий экран) — C, стекло" look="надпись с отражением, переключатель темы B справа.">
-      <Variant letter="C" name="Стеклянная плашка над небом" wide>
-        <Header />
-      </Variant>
-    </Section>
-  );
-}
-
-function ThemeButtonSection() {
-  return (
-    <Section n={8} title="Кнопка темы — B" look="три положения; на телефоне она будет в профиле, не в нижней панели.">
-      <Variant letter="B" name="Гелевый переключатель на три положения">
-        <div className="logo-stage">
-          <ThemeSwitch />
-        </div>
-      </Variant>
-    </Section>
-  );
-}
-
-/* ---------------------------------------------------------------------------------------------------- bottom bar */
-
-function BottomBar({ className }: { className: string }) {
-  return (
-    <nav className={`bbar bbar-a ${className}`} aria-label="Разделы">
-      {NAV.map(({ label, Icon }, i) => (
-        <a
-          key={label}
-          href="#kit-nav"
-          className={i === 0 ? "is-current" : undefined}
-          aria-current={i === 0 ? "page" : undefined}
-        >
-          {i === 0 ? <Icon tone="blue" /> : <Icon tone="white" />}
-          <span>{label}</span>
-        </a>
-      ))}
-    </nav>
-  );
-}
-
-function BottomBarSection() {
-  return (
-    <Section
-      n={4}
-      title="Нижняя панель (телефон) — A, исправленная"
-      look="подписи белые на тёмной части полосы, текущий раздел — белый гель с синей подписью; в рамке 375 px та же панель стоит внизу экрана в настоящем размере."
-    >
-      <Variant letter="A" name="Синий глянец">
-        <div className="phone-mock">
-          <div className="phone-mock-content">
-            <div className="phone-mock-line" />
-            <div className="phone-mock-line short" />
-            <div className="phone-mock-line" />
-          </div>
-          <BottomBar className="bbar-mock" />
-        </div>
-      </Variant>
-    </Section>
-  );
-}
-
-/* ---------------------------------------------------------------------------------------------------- buttons */
-
-function ButtonSection() {
-  return (
-    <Section n={5} title="Гелевая кнопка — A" look="все состояния; нажми и держи — блик гаснет; Tab — кольцо фокуса.">
-      <Variant letter="A" name="Капля (таблетка)" wide>
-        <div className="button-grid">
-          <button type="button" className="gel gel-a">Обычная</button>
-          <button type="button" className="gel gel-a gel--primary">Отправить</button>
-          <button type="button" className="gel gel-a gel--danger">Удалить</button>
-          <button type="button" className="gel gel-a gel--primary is-pressed">Нажатая</button>
-          <button type="button" className="gel gel-a gel--primary" disabled>
-            Отключена
-          </button>
-          <button type="button" className="gel gel-a gel--success">Начать контест</button>
-        </div>
-      </Variant>
-    </Section>
-  );
-}
-
-/* ---------------------------------------------------------------------------------------------------- modules */
-
-function ModuleSection() {
-  const samples = [
-    ["blue", "Условие"],
-    ["green", "Мои работы"],
-    ["orange", "Объявление"],
+function StandingsBlock() {
+  const rows = [
+    ["Ира Петрова", 300],
+    ["Саша Ким", 280],
+    ["Лёша Смирнов", 250],
+    ["Дима Орлов", 190],
+    ["Вера Нестерова", 120],
   ] as const;
   return (
-    <Section n={6} title="Блок-модуль — B" look="гелевая вкладка на верхнем крае, три цвета.">
-      <Variant letter="B" name="Гелевая вкладка" wide>
-        <div className="mod-stack mod-stack--row">
-          {samples.map(([color, title]) => (
-            <article key={color} className={`mod mod-b mod--${color}`}>
-              <h3 className="mod-head">{title}</h3>
-              <div className="mod-body">
-                <p>
-                  Напишите программу, которая читает два числа и выводит их сумму. Подробнее — в{" "}
-                  <a href="#kit-link">памятке по вводу</a>, а прочитанная ссылка —{" "}
-                  <a href="/dev/kit" className="is-visited">
-                    фиолетовая
-                  </a>
-                  .
-                </p>
-              </div>
-            </article>
+    <ModuleBlock title="9. Таблица результатов: топ-3" color="orange">
+      <table className="kit-table">
+        <thead>
+          <tr>
+            <th>Место</th>
+            <th>Участник</th>
+            <th>Баллы</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([name, points], i) => (
+            <tr key={name}>
+              <td>
+                <PlaceBadge place={i + 1} />
+              </td>
+              <td>{name}</td>
+              <td>{points}</td>
+            </tr>
           ))}
-        </div>
-      </Variant>
-    </Section>
+        </tbody>
+      </table>
+      <p className="kit-note">Сама таблица — в 5.2; здесь — места и разлиновка.</p>
+    </ModuleBlock>
   );
 }
 
-/* ---------------------------------------------------------------------------------------------------- verdicts */
-
-interface Pill {
-  kind: string;
-  code?: string;
-  text: string;
-}
-
-const PILLS: readonly Pill[] = [
-  { kind: "ok", text: "ЗАЧТЕНО" },
-  { kind: "bad", code: "WA", text: "тест 7" },
-  { kind: "bad", code: "TL", text: "тест 3" },
-  { kind: "bad", code: "ML", text: "тест 12" },
-  { kind: "bad", code: "RE", text: "тест 2" },
-  { kind: "bad", code: "CE", text: "" },
-  { kind: "bad", code: "PE", text: "тест 4" },
-  { kind: "bad", code: "OL", text: "тест 5" },
-  { kind: "partial", text: "ЧАСТИЧНО 60/100" },
-  { kind: "wait", text: "ПРОВЕРЯЕТСЯ" },
-  { kind: "queue", text: "В ОЧЕРЕДИ" },
-  { kind: "muted", text: "НЕ ПРОВЕРЯЛОСЬ" },
-  { kind: "sys", text: "ОШИБКА СИСТЕМЫ" },
-  { kind: "grade", text: "8 / 10" },
-];
-
-function VerdictSection() {
-  const [sparkle, setSparkle] = useState(0);
+function MarqueeBlock() {
   return (
-    <Section
-      n={7}
-      title="Капсула вердикта — A"
-      look="подписи — заглушки до strings.ts (4.2); искорка на «ЗАЧТЕНО» один раз."
-    >
-      <Variant letter="A" name="Таблетка с бликом" wide>
-        <div className="pill-grid">
-          {PILLS.map((pill, j) => (
-            <span key={j} className={`pill pill-a pill--${pill.kind}`}>
-              {pill.code !== undefined ? <span className="pill-code">{pill.code}</span> : null}
-              {pill.code !== undefined && pill.text !== "" ? <span aria-hidden="true"> · </span> : null}
-              {pill.text !== "" ? <span>{pill.text}</span> : null}
-              {j === 0 ? <span key={sparkle} className="sparkle" aria-hidden="true" /> : null}
-            </span>
-          ))}
-        </div>
-        <div className="kit-note">
-          <button
-            type="button"
-            className="kit-plain-button"
-            onClick={() => {
-              setSparkle((n) => n + 1);
-            }}
-          >
-            Повторить искорку
-          </button>
-        </div>
-      </Variant>
-    </Section>
+    <ModuleBlock title="10. Закреплённое объявление" color="orange">
+      <Marquee
+        label="Объявление"
+        text="Контест «Зимний кубок» начинается в субботу в 10:00 — не забудьте зарядить телефон!"
+      />
+      <p className="kit-note">Наведение или касание — пауза; при уменьшении движения — обычный текст.</p>
+    </ModuleBlock>
   );
 }
 
-/* ---------------------------------------------------------------------------------------------------- LCD */
-
-function Lcd() {
+function ToastBlock() {
+  const toast = useToast();
   return (
-    <div className="lcd lcd-a" role="img" aria-label="В очереди 3, проверяется 5">
-      <span className="lcd-ghost" aria-hidden="true">
-        в очереди: 888 · проверяется: 88
-      </span>
-      <span className="lcd-text" aria-hidden="true">
-        в очереди: 003 · проверяется: 05
-      </span>
-    </div>
+    <ModuleBlock title="11. Уведомления">
+      <div className="kit-row">
+        <Button
+          onClick={() => {
+            toast.show("Решение отправлено.");
+          }}
+        >
+          Обычное
+        </Button>
+        <Button
+          kind="success"
+          onClick={() => {
+            toast.show("Сохранено.", "success");
+          }}
+        >
+          Успех
+        </Button>
+        <Button
+          kind="danger"
+          onClick={() => {
+            toast.show("Не удалось сохранить: нет связи с сервером.", "error");
+          }}
+        >
+          Ошибка
+        </Button>
+      </div>
+      <p className="kit-note">Обычные и успех исчезают сами через 6 с, ошибка — только по крестику.</p>
+    </ModuleBlock>
   );
 }
 
-function LcdSection() {
+function FontsBlock() {
   return (
-    <Section n={9} title="LCD-табло — A" look="читается в обеих темах.">
-      <Variant letter="A" name="Зелёный LCD с «тенью» сегментов">
-        <Lcd />
-      </Variant>
-    </Section>
+    <ModuleBlock title="12. Шрифты" color="green">
+      <h3>Задача A. Сумма двух чисел</h3>
+      <p>
+        Даны два целых числа <i>a</i> и <i>b</i> (−10⁹ ≤ a, b ≤ 10⁹). Выведите их сумму. <b>Полужирный</b>, цифры
+        0123456789, №7.
+      </p>
+      <pre style={{ margin: "8px 0 0", padding: 12, background: "var(--code-bg)", borderRadius: 10, overflow: "auto" }}>
+        {`#include <iostream>
+int main() { long long a, b; std::cin >> a >> b; std::cout << a + b; }   // 0O 1lI`}
+      </pre>
+    </ModuleBlock>
   );
 }
 
-/* ---------------------------------------------------------------------------------------------------- fonts */
-
-function FontSection() {
+function IconsBlock() {
   return (
-    <Section n={10} title="Шрифты — PT Sans и JetBrains Mono" look="кириллица, цифры, полужирный; код.">
-      <Variant letter="PT Sans" name="основной текст">
-        <div className="font-sample">
-          <h3>Задача A. Сумма двух чисел</h3>
-          <p>
-            Даны два целых числа <i>a</i> и <i>b</i> (−10⁹ ≤ a, b ≤ 10⁹). Выведите их сумму. Ввод — из стандартного
-            потока, вывод — в стандартный поток.
-          </p>
-          <p>0123456789 · 60/100 · 12:45 · №7 · <b>Полужирный текст</b></p>
-          <p className="font-small">Мелкий текст 14 px: срок сдачи — 15 декабря, 23:59 (Новосибирск)</p>
-        </div>
-      </Variant>
-      <Variant letter="JetBrains Mono" name="код, коды вердиктов, LCD, места">
-        <pre className="code-sample">
-          {`#include <iostream>
-// сумма двух чисел
-int main() {
-    long long a, b;
-    std::cin >> a >> b;
-    std::cout << a + b << '\\n';
-}   0O 1lI WA TL ML 007`}
-        </pre>
-      </Variant>
-    </Section>
-  );
-}
-
-/* ---------------------------------------------------------------------------------------------------- vibe: mid */
-
-const BANNERS = [
-  { cls: "b88-cpp", top: "C/C++", bottom: "powered", alt: "C/C++ powered" },
-  { cls: "b88-nsk", top: "Сделано в", bottom: "Новосибирске", alt: "Сделано в Новосибирске" },
-  { cls: "b88-any", top: "Лучше всего смотреть", bottom: "в любом браузере", alt: "Лучше всего смотреть в любом браузере" },
-] as const;
-
-function VibeSection() {
-  return (
-    <Section
-      n={11}
-      title="Насыщенность — средне"
-      look="всё выбранное вместе: пузыри, закреплённое объявление бегущей строкой, табло, баннеры 88×31 (без «Python inside»), искорка, гостевая книга."
-    >
-      <Variant letter="2" name="Средне" wide>
-        <div className="mini">
-          <div className="mini-bubbles" aria-hidden="true">
-            <Bubbles count={5} />
-          </div>
-          <Header />
-          <div className="mini-marquee" role="marquee" aria-label="Объявление" tabIndex={0}>
-            <span className="mini-marquee-track">
-              Контест «Зимний кубок» начинается в субботу в 10:00 — не забудьте зарядить телефон!
-            </span>
-          </div>
-          <div className="mini-cols">
-            <aside className="mini-side">
-              <div className="mini-card">
-                <span className="mini-avatar" aria-hidden="true">
-                  ИП
-                </span>
-                <b>Ира Петрова</b>
-              </div>
-              <Lcd />
-              <div className="mini-construction">
-                <IconProfile tone="orange" />
-                <span>Тут пока пусто</span>
-              </div>
-            </aside>
-            <div className="mini-main">
-              <article className="mod mod-b mod--blue">
-                <h3 className="mod-head">
-                  <IconFeed tone="white" /> Лента
-                </h3>
-                <div className="mod-body">
-                  <p>Новое задание: «Циклы, часть 2». Срок — пятница.</p>
-                  <span className="pill pill-a pill--ok">
-                    ЗАЧТЕНО
-                    <span className="sparkle" aria-hidden="true" />
-                  </span>
-                </div>
-              </article>
-              <article className="mod mod-b mod--green">
-                <h3 className="mod-head">
-                  <IconMaterials tone="white" /> Гостевая книга
-                </h3>
-                <div className="mod-body">
-                  <p className="gb-entry">
-                    <b>Преподаватель</b> <span className="gb-date">12.12.2026, 18:40</span>
-                    <br />
-                    Хорошее решение, но проверь пустой ввод.
-                  </p>
-                </div>
-              </article>
-            </div>
-          </div>
-          <footer className="mini-foot">
-            <div className="b88-row">
-              {BANNERS.map((b) => (
-                <span key={b.cls} className={`b88 ${b.cls}`} role="img" aria-label={b.alt}>
-                  <span aria-hidden="true">{b.top}</span>
-                  <span aria-hidden="true">{b.bottom}</span>
-                </span>
-              ))}
-            </div>
-            <span className="mini-foot-note">Solvr · 2026</span>
-          </footer>
-        </div>
-      </Variant>
-    </Section>
+    <ModuleBlock title="13. Значки">
+      <div className="kit-row kit-icons">
+        {STUDENT_NAV.map(({ to, Icon }) => (
+          <Icon key={to} />
+        ))}
+        <IconSun />
+        <IconMoon />
+        <IconAuto />
+        <img src="/icon-192.png" alt="Значок Solvr" />
+        <img src="/favicon.ico" alt="favicon" style={{ width: 32, height: 32 }} />
+      </div>
+      <p className="kit-note">Значок сайта — временный (scripts/make-icons.py), заменяется рисунком владельца.</p>
+    </ModuleBlock>
   );
 }

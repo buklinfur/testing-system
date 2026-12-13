@@ -1,0 +1,30 @@
+.lcd {
+  display: inline-grid;
+  max-width: 100%;
+  padding: 8px 14px;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  border-radius: 8px;
+  border: 2px solid var(--lcd-rim);
+  background: linear-gradient(180deg, var(--lcd-bg-1), var(--lcd-bg-2));
+  box-shadow:
+    inset 0 2px 8px rgb(0 0 0 / 80%),
+    0 1px 0 rgb(255 255 255 / 40%);
+}
+.lcd > span {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+.ghost {
+  color: var(--lcd-ghost);
+}
+.text {
+  color: var(--lcd-text);
+  text-shadow: 0 0 6px var(--lcd-glow);
+}
+@media (width < 768px) {
+  .lcd {
+    font-size: 13px;
+    padding: 6px 10px;
+  }
+}

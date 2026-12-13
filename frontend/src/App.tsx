@@ -1,10 +1,18 @@
-import { APP_TITLE } from "./app-info.ts";
+import { useEffect } from "react";
 
-/** A placeholder until the shell (5.1b): proves that the build, the dev proxy and the serving work. */
+import { pageTitle } from "./app-info.ts";
+import { AppShell } from "./layout/AppShell.tsx";
+import { SHELL } from "./strings.ts";
+import { EmptyState } from "./ui/EmptyState.tsx";
+
+/** Until the routes of the roles (stage 5): the shell with an empty page. */
 export function App() {
+  useEffect(() => {
+    document.title = pageTitle();
+  }, []);
   return (
-    <main>
-      <h1>{APP_TITLE}</h1>
-    </main>
+    <AppShell>
+      <EmptyState>{SHELL.comingSoon}</EmptyState>
+    </AppShell>
   );
 }

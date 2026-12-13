@@ -1,0 +1,49 @@
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* decoration with alt text: tiny on purpose, like the 88×31 buttons of the 2000s */
+.banner {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  width: 88px;
+  height: 31px;
+  overflow: hidden;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.05;
+  text-align: center;
+  border: 1px solid #1d2a3a;
+  box-shadow:
+    inset 1px 1px 0 rgb(255 255 255 / 60%),
+    inset -1px -1px 0 rgb(0 0 0 / 35%);
+}
+.banner > span {
+  flex: 1;
+  display: grid;
+  place-items: center;
+}
+.cpp {
+  color: #9fe3ff;
+  background: linear-gradient(180deg, #1b1f3a, #3a4580);
+}
+.cpp > span:first-child {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.nsk {
+  color: #0b4a9a;
+  background: linear-gradient(180deg, #ffffff, #d7ecff);
+  border-color: #0b4a9a;
+}
+.any {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  color: #7cfc00;
+  background: #000;
+}

@@ -1,0 +1,41 @@
+.spinner {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+}
+.s {
+  width: 24px;
+  height: 24px;
+}
+.l {
+  width: 64px;
+  height: 64px;
+}
+.ring {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  /* a glossy blue ring: a gel donut */
+  background:
+    radial-gradient(circle at 50% 30%, rgb(255 255 255 / 75%) 0 18%, transparent 40%),
+    radial-gradient(circle, transparent 0 46%, var(--gel-primary-3) 47%, var(--gel-primary-2) 60%, var(--gel-primary-1)
+      74%, var(--gel-primary-3) 78%, transparent 79%);
+  box-shadow: 0 2px 8px var(--gel-primary-glow);
+}
+/* the running highlight: a bright arc going round */
+.ring::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 70%, rgb(255 255 255 / 95%) 85%, transparent 100%);
+  mask-image: radial-gradient(circle, transparent 0 47%, #000 48% 78%, transparent 79%);
+  animation: turn 1.1s linear infinite;
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}

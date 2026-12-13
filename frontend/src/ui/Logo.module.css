@@ -1,0 +1,36 @@
+.logo {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.word {
+  letter-spacing: 0.5px;
+  color: transparent;
+  background: linear-gradient(180deg, var(--logo-1) 0%, var(--logo-2) 50%, var(--logo-3) 100%);
+  background-clip: text;
+  filter: drop-shadow(0 1px 0 var(--logo-edge));
+}
+/* the lower part of the letters, flipped under the baseline, faint and fading out */
+.mirror {
+  display: flex;
+  align-items: flex-end;
+  height: 0.42em;
+  margin-top: -0.16em;
+  overflow: hidden;
+  opacity: 0.22;
+  transform: scaleY(-1);
+  mask-image: linear-gradient(to top, rgb(0 0 0 / 100%) 0%, rgb(0 0 0 / 0%) 100%);
+  pointer-events: none;
+}
+.mirror .word {
+  filter: none;
+}
+@media (width < 768px) {
+  .logo {
+    font-size: 26px;
+  }
+}

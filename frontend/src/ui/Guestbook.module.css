@@ -1,0 +1,27 @@
+.list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.entry {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px dashed var(--panel-border);
+}
+.entry:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.date {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.empty {
+  color: var(--text-muted);
+}

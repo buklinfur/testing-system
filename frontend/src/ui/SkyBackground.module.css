@@ -1,0 +1,94 @@
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  contain: strict;
+  background:
+    radial-gradient(ellipse 50% 35% at 18% 12%, var(--sky-glow), transparent 70%),
+    linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 40%, var(--sky-3) 72%, var(--sky-4) 100%);
+}
+/* bokeh by day, stars by night; the water across the whole width at the bottom */
+.sky::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 72% 22%, var(--sky-spot) 0 1.5px, transparent 3px),
+    radial-gradient(circle at 12% 18%, var(--sky-spot) 0 1px, transparent 2px),
+    radial-gradient(circle at 46% 22%, var(--sky-spot) 0 1px, transparent 2px),
+    radial-gradient(circle at 86% 26%, var(--sky-spot) 0 1px, transparent 2px),
+    radial-gradient(circle at 60% 14%, var(--sky-glow) 0 4%, transparent 8%),
+    radial-gradient(circle at 35% 30%, var(--sky-glow) 0 5%, transparent 10%),
+    repeating-linear-gradient(180deg, transparent 0 7px, var(--water-line) 7px 8px) 0 100% / 100% 20% no-repeat,
+    linear-gradient(180deg, var(--water-1) 0, var(--water-2) 8%, var(--water-3) 60%, var(--water-4) 100%) 0 100% /
+      100% 20% no-repeat;
+}
+/* the owner's picture of the sky, when there is one (src/assets/art) */
+.art {
+  position: absolute;
+  inset: 0;
+  background: var(--art-sky-light, none) center top / cover no-repeat;
+}
+:root[data-theme="dark"] .art {
+  background-image: var(--art-sky-dark, none);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .art {
+    background-image: var(--art-sky-dark, none);
+  }
+}
+/* the owner's sky replaces the drawn bokeh, water and hill; the bubbles stay */
+.withArt::before,
+.withArt .hill {
+  display: none;
+}
+.hill {
+  position: absolute;
+  left: -20%;
+  width: 75%;
+  bottom: -34%;
+  height: 58%;
+  border-radius: 50% 50% 0 0 / 70% 70% 0 0;
+  background: linear-gradient(180deg, var(--hill-1) 0%, var(--hill-2) 28%, var(--hill-3) 100%);
+  box-shadow: inset 0 10px 22px var(--hill-shine);
+}
+.bubble {
+  position: absolute;
+  bottom: -64px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 32% 28%,
+    var(--bubble-core) 0 6%,
+    var(--bubble-mid) 14%,
+    transparent 45%,
+    var(--bubble-mid) 74%,
+    var(--bubble-rim) 100%
+  );
+  box-shadow:
+    inset 0 0 6px var(--bubble-mid),
+    0 0 10px var(--bubble-glow);
+  animation: rise linear infinite;
+  will-change: transform;
+}
+@keyframes rise {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  10%,
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(0, -112vh, 0);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bubble {
+    bottom: var(--y);
+    opacity: 0.8;
+    animation: none;
+  }
+}

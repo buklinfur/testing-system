@@ -1,0 +1,34 @@
+.marquee {
+  padding: 6px 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--panel);
+  border-radius: var(--radius-s);
+}
+.track {
+  display: inline-block;
+  padding-left: 100%;
+  animation: crawl 22s linear infinite;
+}
+.marquee:hover .track,
+.marquee:focus .track,
+.marquee:active .track {
+  animation-play-state: paused;
+}
+@keyframes crawl {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee {
+    padding: 6px var(--space-3);
+    white-space: normal;
+  }
+  .track {
+    padding-left: 0;
+    animation: none;
+  }
+}

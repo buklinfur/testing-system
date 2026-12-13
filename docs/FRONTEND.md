@@ -40,7 +40,7 @@ python -m unittest discover -s tests -t . \
 `npm run check` = `check:api` (типы API совпадают с `docs/openapi-*.json`, §6) + `tsc` + eslint + vitest. На этапах,
 где меняется сборка или интерфейс, ещё `npm run build && npm run size` (§4).
 
-**Пакеты и версии.** Новый пакет — только по договорённости с владельцем (список сессии 5.1 — D-106, D-108, D-110). Версии
+**Пакеты и версии.** Новый пакет — только по договорённости с владельцем (список сессии 5.1 — D-106, D-108, D-110, D-111). Версии
 закреплены точно. Новая версия ставится, только если ей **не меньше 7 дней** с выхода (за неделю ломаную версию
 обычно успевают отозвать); это касается и транзитивных пакетов, поэтому установка и обновление — с отсечкой по дате:
 
@@ -96,7 +96,7 @@ cd frontend && npm ci && npm run build      # → frontend/dist (index.html, ass
   библиотека в начальном чанке, — а не цель оптимизации: учеников около десяти. CodeMirror, KaTeX и админка — всё
   равно отдельные чанки (ленивые маршруты). `npm run size` (`scripts/size.mjs`) читает `dist/.vite/manifest.json`,
   складывает gzip входного чанка и всех его статических импортов (ленивые не считаются) и завершается с кодом 1 сверх
-  бюджета. Декабрь 2026, этап 2: 103 КБ — почти всё React, React DOM и React Router.
+  бюджета. Декабрь 2026: этап 2 — 103 КБ (почти всё React, React DOM и React Router), этап 4.2 — 107 КБ.
 - `frontend/dist` и `frontend/node_modules` в git не входят.
 
 **Отдача на установке** (D-109, `backend/app/frontend.py`). Сборку делает разработчик (`npm ci && npm run build`, от
@@ -138,12 +138,24 @@ frontend/
     api-types.mjs           типы API из docs/openapi-*.json (npm run gen:api / check:api)
     size.mjs                размер начального JS (npm run size)
   src/
-    main.tsx                монтирование React: QueryClientProvider, RouterProvider (React Router, библиотечный режим)
-    App.tsx                 корневой компонент
+    main.tsx                монтирование React: стили, QueryClientProvider, ToastProvider, RouterProvider
+    App.tsx                 корневой компонент (до маршрутов этапа 5 — оболочка с пустой страницей)
+    app-info.ts             APP_TITLE = "Solvr", pageTitle() — «Solvr — <страница>»
+    strings.ts              все тексты интерфейса; у вердиктов — только короткие подписи капсул (§7)
     api/                    всё общение с сервером (§6)
       generated/            student.ts, admin.ts — сгенерированы, руками не правятся, линтер их не проверяет
-    dev/kit/                /dev/kit — эскизы и образцы вида, только dev-сервер (D-110, STYLE_BRIEF.md)
+    styles/                 tokens.css (обе темы), fonts.css, base.css, gel.css, motion.css — глобальные (§7)
+    theme/                  выбор темы (theme.ts, useTheme.ts), пауза анимаций на скрытой вкладке (visibility.ts)
+    ui/                     компоненты: Button, Field/TextInput, ModuleBlock, Capsule и VerdictBadge/StatusBadge/
+                            GradeBadge/PlaceBadge, Skeleton, Spinner, EmptyState, ErrorState, Toast, LcdCounter,
+                            Banners88, Guestbook, Marquee, Logo, ThemeSwitch, SkyBackground, icons — CSS Modules
+    layout/                 AppShell (шапка, колонки, подвал, нижняя панель), nav.ts (разделы)
+    assets/art/             рисунки владельца (README.md), index.ts — таблица «имя → файл или null»
+    dev/kit/                /dev/kit — все элементы на настоящих компонентах, только dev-сервер (D-110, D-111)
     *.test.ts               тесты vitest рядом с кодом (логика без DOM)
+  public/                   файлы корня dist: theme-init.js, favicon.ico, icon-192/512.png, apple-touch-icon.png,
+                            manifest.webmanifest
+  scripts/make-icons.py     значок сайта и иконки «на главный экран» (§7)
 ```
 
 ## 6. API: типы, клиент, загрузки, опрос
@@ -181,3 +193,42 @@ frontend/
 «Опрос»; нет поля — опрос окончен), таблица результатов и индикатор загрузки — 20 с (`STANDINGS_MS`, `LOAD_MS`). После
 ошибок интервал удваивается до 2 минут; на скрытой вкладке опроса нет. В `useQuery`:
 `refetchInterval: every(...)`, `refetchIntervalInBackground: false`.
+
+## 7. Внешний вид
+
+Бриф — `STYLE_BRIEF.md`; выбранное — D-110, система — D-111. Вид меняется только с согласия владельца
+(`DEVELOPMENT.md` §5): все элементы — на `/dev/kit` (`npm run dev`, `http://localhost:5173/dev/kit`, обе темы и
+ширины 375 px / широкий экран рядом).
+
+- **Токены** — `src/styles/tokens.css`: цвета, отступы, радиусы, тени, шрифты. Компоненты берут значения только
+  из токенов. Тёмный набор записан дважды — для системной темы (`prefers-color-scheme`, если пользователь не выбрал
+  светлую) и для явного выбора (`data-theme="dark"`); `tokens.test.ts` требует, чтобы оба совпадали, и проверяет
+  контраст всех пар «текст — фон» по WCAG AA (4.5:1) в обеих темах, стекло шапки — поверх верха неба. Новая пара
+  цветов в интерфейсе — новая строка в `PAIRS` этого теста.
+- **Тема** — «светлая / тёмная / как в системе» (по умолчанию), `localStorage` `solvr-theme`, атрибут
+  `data-theme` на `<html>` (`src/theme/theme.ts`). `public/theme-init.js` ставит атрибут до первой отрисовки:
+  встроенный скрипт запрещён CSP (D-109), отдельный файл — нет. Он повторяет `readChoice`, тест прогоняет его на
+  поддельных `window` и `document`.
+- **Гели** — `data-gel="<вид>"` (`styles/gel.css`) задаёт цвета `--g1…--g3`, `--g-text`, `--g-rim`, `--g-glow`;
+  поверхность (градиент, блик, тень) рисует компонент.
+- **Ссылки текста** — синие, подчёркнутые, посещённые — фиолетовые, с нулевой специфичностью (`:where(a)`):
+  навигация задаёт свои цвета без борьбы с этим правилом.
+- **Читаемость:** текст — только на непрозрачных панелях; стекло (`backdrop-filter`) — только шапка; без поддержки и
+  при `prefers-reduced-transparency` — непрозрачная заливка. Цели касания ≥ 44 px, кольцо `:focus-visible`.
+- **Движение:** только `transform` и `opacity`. `prefers-reduced-motion` — пузыри стоят, без искорки, бегущей
+  строки и бегущих бликов (`styles/motion.css` и правило в каждом компоненте); на скрытой вкладке все анимации на
+  паузе (`theme/visibility.ts` → `data-hidden`).
+- **Вердикты:** капсула — короткая подпись из `strings.ts` (`VERDICT_SHORT`), полное название и подсказка — всегда
+  `verdict_text` и `hint` сервера (не дублируются). `strings.test.ts` читает `protocol/verdicts.py` и требует ровно
+  тот же набор кодов; не распознал формат — падает с понятным сообщением.
+- **Шрифты** — свои `@font-face` на woff2 из `@fontsource` (`styles/fonts.css`): PT Sans 400/700/400 курсив и
+  JetBrains Mono 400/700, только `cyrillic` + `latin` (≈ 277 КБ, грузятся по `unicode-range` и начертанию).
+- **Значки** — `python3 scripts/make-icons.py` (системный `python3` + Pillow, после `npm ci`: букву рисует PT Sans
+  Bold) пишет в `public/` `favicon.ico` (16/32/48), `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`
+  (непрозрачный, iOS красит прозрачное чёрным). Без аргументов — временный знак (глянцевый пузырь с S); рисунок
+  владельца — `--from src/assets/art/app-icon.png`: одна команда, имена файлов те же.
+- **Рисунки владельца** — `src/assets/art/` (README: форматы, имена); подключение — одна строка в `index.ts`, пока
+  `null` — своя заглушка.
+- `node:fs` в тестах: vitest отдаёт CSS пустой строкой даже с `?raw`, поэтому `tokens.test.ts` читает файл сам.
+  Типы Node (`@types/node`, dev) подключает только этот тест (`/// <reference types="node" />`): в `tsconfig.json`
+  остаётся `types: ["vite/client"]`, и коду приложения глобальные типы Node недоступны.

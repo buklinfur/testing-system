@@ -1,0 +1,34 @@
+.skeleton {
+  display: grid;
+  gap: 10px;
+}
+.line {
+  position: relative;
+  display: block;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--skeleton-1);
+}
+.line:last-child:not(:first-child) {
+  width: 62%;
+}
+.line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, var(--skeleton-2), transparent);
+  transform: translateX(-100%);
+  animation: run 1.6s ease-in-out infinite;
+}
+@keyframes run {
+  to {
+    transform: translateX(260%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .line::after {
+    display: none;
+  }
+}

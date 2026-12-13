@@ -1,0 +1,24 @@
+/*
+ * Motion rules for the whole app (STYLE_BRIEF.md §7, §8): animations only through transform and opacity; with
+ * prefers-reduced-motion nothing moves (bubbles stand still, no sparkle, marquee or running highlights — the
+ * components give their static look under the same query); on a hidden tab every animation is paused
+ * (src/theme/visibility.ts sets data-hidden on <html>).
+ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html[data-hidden] *,
+html[data-hidden] *::before,
+html[data-hidden] *::after {
+  animation-play-state: paused !important;
+}
