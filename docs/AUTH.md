@@ -161,6 +161,9 @@ HTTP: [`backend/app/auth_api.py`](../backend/app/auth_api.py) в публичн�
           "timezone": "Asia/Novosibirsk"}}
 ```
 
+Схема этого ответа — `SessionOut` (`user` — `UserOut`, при `mfa_pending` — `null`) в `docs/openapi-*.json`; лишних
+полей модели не допускают (`extra="forbid"`), тот же ответ у `GET /api/admin/me` (D-108).
+
 **Часовой пояс** (D-024) — только то, как веб показывает время этому пользователю; хранение и API остаются в UTC.
 `PUT /profile` меняет пояс **своего** пользователя (того, чья сессия) — ученику и админу; `null` очищает (тогда
 пояс браузера). Изменение — в аудите `user.set_timezone` (`{old, new}`, от имени самого пользователя, с IP); без

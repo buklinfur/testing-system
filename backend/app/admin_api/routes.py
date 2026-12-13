@@ -5,7 +5,7 @@ import re
 
 from fastapi import APIRouter, Depends
 
-from ..auth_api import Current, session_out
+from ..auth_api import Current, SessionOut, session_out
 from . import attachments, comments, contests, feed, groups, materials, problems, submissions, system, users, works
 from .deps import admin_session
 
@@ -22,7 +22,7 @@ UPLOAD_PATTERNS: tuple = (("POST", re.compile(r"/api/admin/items/[1-9][0-9]{0,9}
                           ("POST", re.compile(r"/api/admin/materials/[1-9][0-9]{0,9}/attachments")))
 
 
-@router.get("/me")
+@router.get("/me", response_model=SessionOut)
 def me(cur: Current = Depends(admin_session)):
     """The admin behind this session (and its CSRF token): the first call of the admin web UI."""
     return session_out(cur.row, cur.user)

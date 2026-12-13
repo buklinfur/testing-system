@@ -1362,6 +1362,46 @@
         "title": "SectionPatch",
         "type": "object"
       },
+      "SessionOut": {
+        "additionalProperties": false,
+        "description": "What the frontend needs: the state, the CSRF token for unsafe requests and, once active, the user.",
+        "properties": {
+          "csrf_token": {
+            "title": "Csrf Token",
+            "type": "string"
+          },
+          "expires_at": {
+            "title": "Expires At",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "mfa_pending",
+              "active"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "csrf_token",
+          "expires_at",
+          "user"
+        ],
+        "title": "SessionOut",
+        "type": "object"
+      },
       "TimezoneBody": {
         "additionalProperties": false,
         "properties": {
@@ -1396,6 +1436,52 @@
           "code"
         ],
         "title": "TotpBody",
+        "type": "object"
+      },
+      "UserOut": {
+        "additionalProperties": false,
+        "description": "The user of a session as the web UI sees it. Built field by field (user_out), never by filtering a dict.",
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "login": {
+            "title": "Login",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "admin",
+              "student"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          }
+        },
+        "required": [
+          "id",
+          "login",
+          "display_name",
+          "role",
+          "timezone"
+        ],
+        "title": "UserOut",
         "type": "object"
       },
       "ValidationError": {
@@ -5792,7 +5878,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
               }
             },
             "description": "Successful Response"
@@ -7500,7 +7588,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
               }
             },
             "description": "Successful Response"
@@ -7538,7 +7628,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
               }
             },
             "description": "Successful Response"
@@ -7565,7 +7657,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
               }
             },
             "description": "Successful Response"
@@ -7602,7 +7696,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
               }
             },
             "description": "Successful Response"
@@ -7639,7 +7735,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
               }
             },
             "description": "Successful Response"
@@ -7676,7 +7774,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
               }
             },
             "description": "Successful Response"

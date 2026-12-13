@@ -17,7 +17,7 @@ import ipaddress
 import math
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Iterator, Optional
+from typing import Iterator, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
@@ -141,16 +141,34 @@ class ProfileBody(BaseModel):
     timezone: Optional[str] = Field(max_length=64)
 
 
-def user_out(user: User) -> dict:
-    return {"id": user.id, "login": user.login, "display_name": user.display_name, "role": user.role.value,
-            "timezone": user.timezone}
+class UserOut(BaseModel):
+    """The user of a session as the web UI sees it. Built field by field (user_out), never by filtering a dict."""
+    model_config = ConfigDict(extra="forbid")
+    id: int
+    login: str
+    display_name: str
+    role: Literal["admin", "student"]
+    timezone: Optional[str]  # IANA name; null: the browser's zone (D-024)
 
 
-def session_out(row: UserSession, user: User) -> dict:
+class SessionOut(BaseModel):
     """What the frontend needs: the state, the CSRF token for unsafe requests and, once active, the user."""
+    model_config = ConfigDict(extra="forbid")
+    state: Literal["mfa_pending", "active"]
+    csrf_token: str
+    expires_at: str  # UTC with Z (D-014)
+    user: Optional[UserOut]  # null while mfa_pending
+
+
+def user_out(user: User) -> UserOut:
+    return UserOut(id=user.id, login=user.login, display_name=user.display_name, role=user.role.value,
+                   timezone=user.timezone)
+
+
+def session_out(row: UserSession, user: User) -> SessionOut:
     active = row.state == SessionState.active
-    return {"state": row.state.value, "csrf_token": row.csrf_token, "expires_at": iso_utc(row.expires_at),
-            "user": user_out(user) if active else None}
+    return SessionOut(state=row.state.value, csrf_token=row.csrf_token, expires_at=iso_utc(row.expires_at),
+                      user=user_out(user) if active else None)
 
 
 def _refuse(result: LoginResult, at: datetime, invalid_status: int = 401):
@@ -160,13 +178,13 @@ def _refuse(result: LoginResult, at: datetime, invalid_status: int = 401):
     raise HTTPException(invalid_status, "invalid_credentials")
 
 
-def _logged_in(result: LoginResult, response: Response, at: datetime) -> dict:
+def _logged_in(result: LoginResult, response: Response, at: datetime) -> SessionOut:
     set_session_cookie(response, result.token, result.session, at)
     return session_out(result.session, result.user)
 
 
 # ----------------------------------------------------------------------------- endpoints
-@router.post("/login")
+@router.post("/login", response_model=SessionOut)
 def login(body: LoginBody, request: Request, response: Response, db: Session = Depends(get_db)):
     """Students get an active session; admins an `mfa_pending` one that only allows /totp and /logout."""
     at = now(request)
@@ -178,7 +196,7 @@ def login(body: LoginBody, request: Request, response: Response, db: Session = D
     return _logged_in(result, response, at)
 
 
-@router.post("/totp")
+@router.post("/totp", response_model=SessionOut)
 def totp(body: TotpBody, request: Request, response: Response, cur: Current = Depends(any_session),
          db: Session = Depends(get_db)):
     """Second step of an admin login: the session becomes active under a new token (and a new CSRF token)."""
@@ -193,7 +211,7 @@ def totp(body: TotpBody, request: Request, response: Response, cur: Current = De
     return _logged_in(result, response, at)
 
 
-@router.post("/qr")
+@router.post("/qr", response_model=SessionOut)
 def qr(body: QrBody, request: Request, response: Response, db: Session = Depends(get_db)):
     """Login by a one-time QR token (students only); the frontend posts the token from the URL fragment."""
     at = now(request)
@@ -220,12 +238,12 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
     return None
 
 
-@router.get("/me")
+@router.get("/me", response_model=SessionOut)
 def me(cur: Current = Depends(current_session)):
     return session_out(cur.row, cur.user)
 
 
-@router.put("/profile")
+@router.put("/profile", response_model=SessionOut)
 def profile(body: ProfileBody, request: Request, cur: Current = Depends(current_session),
             db: Session = Depends(get_db)):
     """Any fully logged-in user, students too, changes their own time zone (D-024): the user is the one of the
@@ -239,7 +257,7 @@ def profile(body: ProfileBody, request: Request, cur: Current = Depends(current_
     return session_out(cur.row, cur.user)
 
 
-@router.post("/password")
+@router.post("/password", response_model=SessionOut)
 def change_password(body: PasswordBody, request: Request, response: Response, cur: Current = Depends(current_session),
                     db: Session = Depends(get_db)):
     """The current password (admins: and a TOTP code) is required; other sessions are revoked and this one
