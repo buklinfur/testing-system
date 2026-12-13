@@ -5,7 +5,8 @@
 It is a separate ASGI app on its own port: the internal worker API (app.internal_main, port 8001) is not
 part of it, and Caddy proxies only this one. Startup is refused with a clear message unless
 JUDGE_SECRET_KEY is a real Fernet key (not the placeholder of backend.env.example), JUDGE_PUBLIC_ORIGIN is
-a bare https origin, and the public port differs from the internal one. Start it through this module, not
+a bare https origin, the public port differs from the internal one, and JUDGE_FRONTEND_DIST, if set, holds a
+built web UI (app.frontend: then it is served here too, one origin with the API). Start it through this module, not
 `uvicorn app.public_main:...`: that is what checks the port and turns off uvicorn's own proxy-header
 handling (the app reads X-Forwarded-For itself, only from localhost: app.auth_api.client_ip).
 """
@@ -19,7 +20,7 @@ from urllib.parse import urlsplit
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from . import api_errors
+from . import api_errors, frontend
 from .admin_api import UPLOAD_PATTERNS, UPLOADS, router as admin_router
 from .auth.totp import SecretBox, TotpConfigError
 from .auth_api import SAFE_METHODS, router as auth_router
@@ -81,6 +82,10 @@ def check_config(settings: Settings) -> tuple[SecretBox, str]:
     for name, port in (("JUDGE_PUBLIC_PORT", settings.public_port), ("JUDGE_INTERNAL_PORT", settings.internal_port)):
         if not 1 <= port <= 65535:
             problems.append(f"{name}={port} is not a port")
+    try:
+        frontend.check_dist(settings.frontend_dist)
+    except frontend.FrontendConfigError as exc:
+        problems.append(str(exc))
     if settings.public_port == settings.internal_port:
         problems.append(f"JUDGE_PUBLIC_PORT equals the internal worker API port ({settings.internal_port}): "
                         "the worker API must never be reachable through Caddy")
@@ -93,6 +98,7 @@ def create_public_app(settings: Optional[Settings] = None, session_factory=None,
                       clock: Optional[Callable[[], datetime]] = None) -> FastAPI:
     settings = settings or Settings.from_env()
     box, origin = check_config(settings)
+    dist = frontend.check_dist(settings.frontend_dist)  # checked above; None: the API only
     app = FastAPI(title="judge", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = settings
     app.state.box = box
@@ -104,9 +110,13 @@ def create_public_app(settings: Optional[Settings] = None, session_factory=None,
     async def same_origin_only(request: Request, call_next):
         # R15: an unsafe request from another site (or without Origin at all) never reaches a handler
         if request.method not in SAFE_METHODS and request.headers.get("origin") != origin:
-            return JSONResponse(api_errors.error_body("origin_not_allowed"), status_code=403)
-        response = await call_next(request)
+            response = JSONResponse(api_errors.error_body("origin_not_allowed"), status_code=403)
+        else:
+            # the web UI answers GET/HEAD outside the API before the router (D-109); None: the router answers
+            page = frontend.answer(dist, request.method, request.scope["path"]) if dist is not None else None
+            response = page if page is not None else await call_next(request)
         response.headers.setdefault("Cache-Control", "no-store")
+        frontend.add_headers(response, with_csp=dist is not None)
         return response
 
     app.add_middleware(BodyLimitMiddleware, limit=JSON_LIMIT, exempt=UPLOADS,  # outermost: before anything reads

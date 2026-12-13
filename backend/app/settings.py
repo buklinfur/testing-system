@@ -89,6 +89,7 @@ class Settings:
     submit: SubmitSettings = SubmitSettings()
     metrics_token: Optional[str] = None  # if set, /internal/metrics needs "Authorization: Bearer <it>"
     public_origin: Optional[str] = None  # JUDGE_PUBLIC_ORIGIN, e.g. https://judge.example.ru: the only Origin accepted
+    frontend_dist: Optional[str] = None  # JUDGE_FRONTEND_DIST: the built web UI served by the public app (D-109)
     public_port: int = 8000  # the public app (app.public_main), proxied by Caddy
     internal_port: int = 8001  # the internal worker API; must match --port of judge-api-internal.service
     timezone: str = "UTC"  # JUDGE_TIMEZONE: judgectl tables and contest.yaml times without an offset; the API is UTC
@@ -120,6 +121,7 @@ class Settings:
             blob_dir=env.get("JUDGE_BLOB_DIR", d.blob_dir),
             metrics_token=env.get("JUDGE_METRICS_TOKEN") or None,
             public_origin=env.get("JUDGE_PUBLIC_ORIGIN") or None,
+            frontend_dist=env.get("JUDGE_FRONTEND_DIST") or None,
             public_port=int(env.get("JUDGE_PUBLIC_PORT", d.public_port)),
             internal_port=int(env.get("JUDGE_INTERNAL_PORT", d.internal_port)),
             timezone=env.get("JUDGE_TIMEZONE") or d.timezone,

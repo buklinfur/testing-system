@@ -92,11 +92,37 @@ cd frontend && npm ci && npm run build      # → frontend/dist (index.html, ass
 
 - Мелкие файлы не встраиваются как `data:` (`build.assetsInlineLimit: 0`): всё лежит файлами в `assets/`, и политике
   CSP не нужен `data:`.
-- Бюджет начального JS — **150 КБ gzip**; CodeMirror, KaTeX и админка — отдельные чанки (ленивые маршруты).
-  `npm run size` (`scripts/size.mjs`) читает `dist/.vite/manifest.json`, складывает gzip входного чанка и всех его
-  статических импортов (ленивые не считаются) и завершается с кодом 1 сверх бюджета. Декабрь 2026, этап 2:
-  103 КБ — почти всё React, React DOM и React Router.
+- Бюджет начального JS — **250 КБ gzip** (D-109; было 150, D-106/D-108). Это датчик крупной ошибки — тяжёлая
+  библиотека в начальном чанке, — а не цель оптимизации: учеников около десяти. CodeMirror, KaTeX и админка — всё
+  равно отдельные чанки (ленивые маршруты). `npm run size` (`scripts/size.mjs`) читает `dist/.vite/manifest.json`,
+  складывает gzip входного чанка и всех его статических импортов (ленивые не считаются) и завершается с кодом 1 сверх
+  бюджета. Декабрь 2026, этап 2: 103 КБ — почти всё React, React DOM и React Router.
 - `frontend/dist` и `frontend/node_modules` в git не входят.
+
+**Отдача на установке** (D-109, `backend/app/frontend.py`). Сборку делает разработчик (`npm ci && npm run build`, от
+себя, не root); `deploy/install-wsl.sh` без `frontend/dist/index.html` отказывает до любых изменений в `/opt/judge`, а
+иначе копирует `dist` в `/opt/judge/frontend/dist` (root, файлы 0644). Публичное приложение отдаёт его, если задан
+`JUDGE_FRONTEND_DIST` (`backend.env`); не задан — только API (тесты, dev-стек); задан без `index.html` — отказ старта.
+Интерфейс и API — один origin, CORS не нужен.
+
+| Путь (только GET и HEAD) | Ответ |
+|---|---|
+| `/assets/<файл>` | файл, `Cache-Control: public, max-age=31536000, immutable`; нет файла — 404 (старая страница, просящая прежний чанк, получает ошибку, а не HTML вместо JavaScript) |
+| файл корня `dist` (`/favicon.ico`, `/robots.txt`, `/index.html`) | файл, `no-cache` |
+| последний сегмент с расширением `.ico .png .svg .webmanifest .txt .js .css .map`, файла нет | 404 |
+| `/api…`, `/internal…`, `/docs…`, `/redoc`, `/openapi.json` | не отдаётся никогда: отвечает роутер API (404/405 JSON) |
+| любой другой путь | `index.html`, `no-cache` — путь разбирает роутер интерфейса |
+
+Правило 404 — по расширению, а не по любой точке: в логинах точка допустима (`ivan.petrov`, `models.LOGIN_PATTERN`),
+в slug контестов, задач, материалов и метках задач — нет. Другие методы вне API идут в роутер (404). Скрытые файлы
+(`.vite/manifest.json`), `..`, ссылки за пределы `dist` не отдаются.
+
+Заголовки (через `setdefault`: свой заголовок ответа не перебивается — у файлов из `content_files` остаётся
+`CSP: sandbox`): `Referrer-Policy: no-referrer` и `X-Content-Type-Options: nosniff` на всех ответах публичного
+приложения; пока отдаётся интерфейс — ещё `Content-Security-Policy: default-src 'self'; style-src 'self'
+'unsafe-inline'; img-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`.
+Скриптов не из своих файлов нет (нет `script-src` — действует `default-src 'self'`), `data:` не нужен
+(`assetsInlineLimit: 0`), `blob:` — для предпросмотра выбранных фото. В dev (Vite) CSP нет.
 
 ## 5. Раскладка
 

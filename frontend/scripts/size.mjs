@@ -1,10 +1,11 @@
 // The initial JavaScript of the build, gzip: the entry chunk of dist/.vite/manifest.json and every chunk it imports
 // statically (what the browser must load before the first screen). Lazy chunks (dynamicImports) are not counted.
-// Exits 1 over the budget (docs/FRONTEND.md «Сборка»). Run after npm run build.
+// Exits 1 over the budget (docs/FRONTEND.md «Сборка»). Run after npm run build. The budget is an alarm for a gross
+// mistake (a heavy library in the initial chunk), not a goal to optimise for: there are about ten students (D-109).
 import { readFile } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
 
-const BUDGET_KB = 150;
+const BUDGET_KB = 250;
 const dist = new URL("../dist/", import.meta.url);
 const manifest = JSON.parse(await readFile(new URL(".vite/manifest.json", dist), "utf8"));
 

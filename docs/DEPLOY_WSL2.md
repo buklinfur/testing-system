@@ -71,6 +71,7 @@ Host github.com
 
 ```bash
 sudo apt install postgresql rsync                     # один раз (PostgreSQL 16 из Ubuntu 24.04)
+(. ~/.nvm/nvm.sh && cd frontend && npm ci && npm run build)   # веб-интерфейс — от себя, не root (FRONTEND.md §1, §4)
 P="--preserve-env=HTTP_PROXY,HTTPS_PROXY,NO_PROXY,http_proxy,https_proxy,no_proxy"
 sudo $P ./deploy/install-wsl.sh                       # 1-й раз: пользователь judge, каталоги, код, venv, юниты, шаблоны env
 sudo ./deploy/setup-postgres.sh                       # роли и базы, пароли в env-файлы (ниже)
@@ -91,6 +92,7 @@ sudo $P ./deploy/install-wsl.sh                       # 2-й раз: тепер�
 |---|---|
 | Пользователь и каталоги | `judge` (system, nologin, домашний `/var/lib/judge`), `/var/lib/judge/blobs` и `/var/cache/judge/worker` (judge), `/etc/judge` (750 root:judge) |
 | Код | `rsync --delete` в `/opt/judge` с владельцем root и без записи для группы и остальных; `__pycache__` не копируется, байткод собирается заранее (`judge` не может его писать) |
+| Веб-интерфейс | без `frontend/dist/index.html` — отказ **до** изменений в `/opt/judge`; иначе `rsync --delete` сборки в `/opt/judge/frontend/dist` (root, каталоги 0755, файлы 0644); её отдаёт публичное приложение при `JUDGE_FRONTEND_DIST` (D-109) |
 | venv | `/opt/judge/.venv`, точные версии из `requirements.txt`; сеть только если чего-то не хватает |
 | Env и юниты | шаблоны `/etc/judge/*.env` только если файлов нет; юниты в `/etc/systemd/system`, `daemon-reload`; ничего не включает и не запускает |
 | База | от `judge`: `alembic upgrade head`; если в `worker.env` `JUDGE_WORKER_TOKEN=CHANGE_ME` — создаёт токен и записывает его, не показывая (`deploy/lib/worker-token.sh`, D-089: `judgectl worker token create --out` в личный каталог `mktemp -d` 0700, оттуда его читает `awk`; ни в командной строке, ни в переменной, ни в выводе токена нет; новый `worker.env` — под `umask 077`, итог `root:judge 0640`; каталог удаляет `trap` на `EXIT`, и при сбое тоже) |
@@ -724,6 +726,74 @@ sudo ./deploy/dev/check-reset-db.sh   # последняя строка «OK: th
 `blobs/tmp` остаётся — он пуст или с недогруженными файлами, прежнему коду не мешает. Строки лимитов в `backend.env`
 можно не возвращать: код `master` читает те же имена, новые значения для него только щедрее; `JUDGE_DRAFT_TTL_DAYS` он
 не читает.
+
+**Обновление до 5.1 (веб-интерфейс: каркас и отдача).** Исходное состояние — установка после 4б.2 (раздел выше
+выполнен, последняя миграция `d2f4a6b8c0e1`). Команды — из рабочей копии на ветке `module-5` **после push**.
+
+Что меняется:
+- **публичное приложение** отдаёт собранный интерфейс с того же origin, что и API, если в `backend.env` задан
+  `JUDGE_FRONTEND_DIST` (`FRONTEND.md` «Отдача на установке», D-109); на всех его ответах появились
+  `Referrer-Policy: no-referrer` и `X-Content-Type-Options: nosniff`, при отдаче интерфейса — ещё CSP;
+- **`install-wsl.sh` требует сборку**: без `frontend/dist/index.html` он отказывает до изменений в `/opt/judge`;
+  Node на установку не ставится — сборка делается в рабочей копии от себя (Node 24 через nvm, `FRONTEND.md` §1);
+- ответы сессии (`/api/auth/*`, `GET /api/admin/me`) получили схему в OpenAPI, JSON прежний (D-108);
+- **схема базы, runner, воркер, протокол воркера не меняются** — миграций нет, `sandbox-check` и `redteam` не нужны;
+  новых пакетов Python нет.
+
+```bash
+# 0. резервная копия базы, вне репозитория (D-064; миграций нет, но шаблон один)
+(umask 077; sudo -u postgres pg_dump -Fc judge > ~/judge-before-5-1.dump)
+
+# 1. код: ветка module-5, ничего не изменено, совпадает с отправленной
+git switch module-5 && git status --short             # пусто
+git fetch testing-system && git status -sb | head -1  # ## module-5...testing-system/module-5 (без ahead/behind)
+
+# 2. сборка интерфейса — от себя, не root
+(. ~/.nvm/nvm.sh && cd frontend && npm ci && npm run check && npm run build && npm run size)
+#   npm ci: found 0 vulnerabilities; size: «initial JS, gzip: … KB of 250 KB», выход 0
+
+# 3. остановка; публичное приложение (python -m app.public_main) — Ctrl-C в его терминале
+sudo systemctl stop judge-worker judge-reaper judge-api-internal
+
+# 4. код и интерфейс
+sudo $P ./deploy/install-wsl.sh                       # в конце: warning ... has no: JUDGE_FRONTEND_DIST (шаг 5)
+sudo stat -c '%a %U:%G %n' /opt/judge/frontend/dist /opt/judge/frontend/dist/index.html
+#   755 root:root /opt/judge/frontend/dist   644 root:root /opt/judge/frontend/dist/index.html
+
+# 5. переменная: дописать, если её нет
+sudo grep -q '^JUDGE_FRONTEND_DIST=' /etc/judge/backend.env \
+  || echo 'JUDGE_FRONTEND_DIST=/opt/judge/frontend/dist' | sudo tee -a /etc/judge/backend.env
+sudo stat -c '%a %U:%G' /etc/judge/backend.env        # 640 root:judge
+
+# 6. проверка и запуск
+j .venv/bin/python -m app.judgectl status             # migration d2f4a6b8c0e1 = head, config без замечаний
+sudo systemctl start judge-api-internal judge-reaper judge-worker
+j .venv/bin/python -m app.public_main                 # в отдельном терминале
+
+# 7. отдача (во втором терминале); O — адрес публичного приложения
+O=http://127.0.0.1:8000
+H='^(HTTP|cache-control|content-type|content-security-policy|referrer-policy|x-content-type-options)'
+curl -sI $O/ | grep -iE "$H"
+#   HTTP/1.1 200 OK; cache-control: no-cache; content-type: text/html; charset=utf-8;
+#   content-security-policy: default-src 'self'; ... form-action 'self'; referrer-policy: no-referrer; nosniff
+A=$(curl -s $O/ | grep -oE '/assets/[^"]+\.js' | head -1); echo "$A"   # /assets/index-<хеш>.js
+curl -sI "$O$A" | grep -iE "$H"                       # 200; cache-control: public, max-age=31536000, immutable; text/javascript
+curl -sI $O/assets/index-old.js | head -1             # 404 — не index.html
+curl -sI $O/contests/x/problems/A | grep -iE '^(HTTP|content-type)'   # 200, text/html — страница интерфейса
+curl -sI $O/admin/users/ivan.petrov | head -1         # 200 — точка в логине не мешает
+curl -sI $O/favicon.ico | head -1                     # 404, пока значка в сборке нет
+curl -sI $O/api/nope | grep -iE '^(HTTP|cache-control)'   # 404, no-store — API, не страница
+curl -s -w ' %{http_code}\n' $O/api/auth/me           # {"detail":"not_authenticated"} 401 — API на месте
+curl -s -o /dev/null -w '%{http_code}\n' -X POST -H "Origin: https://<домен>" $O/contests/x   # 404
+```
+
+Если в шаге 6 `judgectl status` или `public_main` пишет `JUDGE_FRONTEND_DIST=… has no index.html` — не прошёл шаг 2
+или 4 (повторить сборку и `install-wsl.sh`). Проверка интерфейса в браузере на установке — в сессии 5.6 (через Caddy,
+модуль 6).
+
+**Откат.** База в 5.1 не меняется: откат — прежний код, `git switch master` и `sudo $P ./deploy/install-wsl.sh` (код
+`master` не знает о `frontend/`; `/opt/judge/frontend/dist` и строка `JUDGE_FRONTEND_DIST` ему не мешают — он их не
+читает), затем запуск сервисов. Если база всё же пострадала — из дампа `~/judge-before-5-1.dump` по шаблону ниже.
 
 ### Откат обновления: пересоздание базы из дампа (D-064)
 

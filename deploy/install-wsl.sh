@@ -4,7 +4,8 @@
 #   sudo --preserve-env=HTTP_PROXY,HTTPS_PROXY,NO_PROXY,http_proxy,https_proxy,no_proxy ./deploy/install-wsl.sh
 # What it does (docs/DEPLOY_WSL2.md):
 #   * the `judge` system user, its data and cache directories, /etc/judge with env templates (kept if present);
-#   * copies the code to /opt/judge, root-owned and writable only by root (removed files disappear too);
+#   * copies the code to /opt/judge, root-owned and writable only by root (removed files disappear too), and the
+#     built web UI frontend/dist to /opt/judge/frontend/dist (build it first, as yourself: docs/FRONTEND.md);
 #   * the venv with the pinned requirements, bytecode compiled in advance (judge cannot write it);
 #   * systemd units (not enabled or started);
 #   * if /etc/judge/backend.env has a real DATABASE_URL: alembic upgrade head as `judge`, and a worker token
@@ -20,6 +21,9 @@ trap judge_token_cleanup EXIT
 
 # 0. checks that save a half-done installation
 command -v rsync >/dev/null || { echo "rsync is missing: apt install rsync"; exit 1; }
+# the web UI is built on the developer's machine (Node is not installed here, D-106): without it, stop before
+# /opt/judge is touched
+[ -f frontend/dist/index.html ] || { echo "frontend/dist/index.html is missing: build the web UI first, as yourself (not root): (cd frontend && npm ci && npm run build)"; exit 1; }
 check_pypi() {  # only called when pip really has to download something
   if [ -z "${HTTPS_PROXY:-${https_proxy:-}}" ]; then
     echo "warning: no HTTPS_PROXY in the environment; inside WSL pip usually needs the Windows proxy."
@@ -58,6 +62,9 @@ install -d -o root -g root -m 755 /opt/judge
 # 2. code: root-owned, no group/other write, stale files removed (.venv at the top level is not touched)
 rsync -a --delete --chown=root:root --chmod=Dgo-w,Fgo-w --exclude=__pycache__ --exclude='*.pyc' \
   runner worker protocol backend requirements.txt alembic.ini /opt/judge/
+# the web UI (JUDGE_FRONTEND_DIST of backend.env.example): readable by judge, which runs the public app
+install -d -o root -g root -m 755 /opt/judge/frontend
+rsync -a --delete --chown=root:root --chmod=D755,F644 frontend/dist/ /opt/judge/frontend/dist/
 
 # 3. venv with pinned requirements; bytecode compiled now because judge cannot write __pycache__
 [ -d /opt/judge/.venv ] || python3 -m venv /opt/judge/.venv

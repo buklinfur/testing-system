@@ -1642,3 +1642,32 @@ lock-файле — `cross-spawn` **7.1.2** (29.11.2026; исправляет в
 Почему: типы из того же OpenAPI, что проверяет бэкенд, не дают интерфейсу и серверу разойтись молча; одно место для
 CSRF, ошибок и сессии — одно место для ошибок в них.
 Связи: D-106, D-107, `FRONTEND.md` §2, §4, §6, `STUDENT_API.md` «Опрос».
+
+### D-109. Отдача собранного интерфейса публичным приложением; CSP; порог размера 250 КБ
+2026-12-13 · принято · 5.1a
+**Отдача** (`backend/app/frontend.py`, `FRONTEND.md` «Отдача на установке»). Интерфейс и API — один origin (Р16).
+`JUDGE_FRONTEND_DIST` (`Settings.frontend_dist`) — каталог сборки; не задан — только API (тесты, dev-стек с Vite);
+задан без `index.html` — отказ старта (`check_config`, его видит и `judgectl status`). Отвечает **до роутера** и только
+на GET/HEAD вне `/api`, `/internal`, `/docs`, `/redoc`, `/openapi.json`; всё остальное идёт в роутер как раньше —
+поэтому не тот метод на пути API остаётся 405, неизвестный путь API — 404 JSON (маршрут «поймать всё» сделал бы
+из 405 ответ 404). `/assets/*` — `public, max-age=31536000, immutable`, нет файла — 404 (не `index.html`: старая
+вкладка не получит HTML вместо JavaScript); файлы корня `dist` — `no-cache`; последний сегмент с расширением
+`.ico .png .svg .webmanifest .txt .js .css .map` без файла — 404; иначе `index.html` (`no-cache`). Правило — **по
+расширению, а не по любой точке**: логины допускают точку (`models.LOGIN_PATTERN`, `podyachev.ch`), slug контестов,
+задач и материалов (`[a-z0-9][a-z0-9-]{1,62}`) и метки задач (`[A-Z][A-Z0-9]{0,7}`) — нет. Скрытые файлы, `..`,
+обратная косая черта и ссылки за пределы `dist` не отдаются.
+**Заголовки** — через `setdefault`, свой заголовок ответа сильнее (у файлов `content_files` остаётся
+`CSP: sandbox; default-src 'none'`): `Referrer-Policy: no-referrer` и `X-Content-Type-Options: nosniff` — на всех
+ответах публичного приложения; при отдаче интерфейса — `Content-Security-Policy: default-src 'self'; style-src 'self'
+'unsafe-inline'; img-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`.
+В dev (Vite) CSP нет. Отказ `origin_not_allowed` теперь тоже с `Cache-Control: no-store`.
+**Установка.** `install-wsl.sh` без `frontend/dist/index.html` отказывает до изменений в `/opt/judge` (Node на установке
+нет, D-106: сборка — у разработчика, от себя), иначе `rsync --delete` в `/opt/judge/frontend/dist` (root, 0755/0644);
+`backend.env.example` — `JUDGE_FRONTEND_DIST=/opt/judge/frontend/dist`; `DEPLOY_WSL2.md` §6 «Обновление до 5.1».
+**Порог `npm run size` — 250 КБ gzip** (решение владельца; D-106 и D-108 называли 150 и не переписываются): проверка —
+датчик крупной ошибки (тяжёлая библиотека в начальном чанке), а не цель оптимизации; учеников около десяти.
+Почему: один origin не требует CORS и держит cookie `__Host-` и CSRF как есть; файлы `assets` с хешем в имени можно кешировать
+навсегда, а `index.html` — никогда, иначе после обновления остаётся старая страница; отдача до роутера не трогает
+поведение API.
+Связи: D-106, D-108, Р16, D-017, `FILES.md`, `FRONTEND.md`, `DEPLOY_WSL2.md` §2, §6.
+
