@@ -28,7 +28,8 @@ npm run check           # tsc --noEmit (приложение и vite.config.ts) 
 npm run test            # только vitest
 ```
 
-Цепочка перед коммитом (от корня репозитория; первый шаг — без `JUDGE_TEST_DATABASE_URL` в окружении, см. CLAUDE.md):
+Полная цепочка (от корня репозитория; первый шаг — без `JUDGE_TEST_DATABASE_URL` в окружении). Когда она нужна, а
+когда хватает `npm run check`, запуск в фоне и длительность — `DEVELOPMENT.md` §4 (D-107):
 
 ```bash
 python -m unittest discover -s tests -t . \

@@ -23,6 +23,7 @@ docs/
   ROADMAP.md                  где проект сейчас, порядок модулей, обязательства следующим модулям
   DECISIONS.md                журнал решений D-001…
   FRONTEND.md                 веб-интерфейс: Node, dev-стек, сборка, проверки
+  DEVELOPMENT.md              разработка: окружение, порядок работы, правила, цепочка проверок, команды
   openapi-admin.json          OpenAPI админского и auth API (tools/gen-openapi.py)
   openapi-student.json        OpenAPI API ученика и auth API (tools/gen-openapi.py)
 backend/app/models.py         модели SQLAlchemy 2.0 (PostgreSQL)
