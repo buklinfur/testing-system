@@ -1,0 +1,52 @@
+/* the login pages: one module block in the middle of the sky */
+.card {
+  width: min(100%, 27rem);
+  margin: var(--space-5) auto 0;
+}
+.form {
+  display: grid;
+  gap: var(--space-3);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.alert {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font-weight: 700;
+  color: var(--error-text);
+  background: var(--error-bg);
+  border: 1px solid var(--error-border);
+  border-radius: var(--radius-s);
+}
+.wait {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.note {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+.code {
+  font-family: var(--font-mono);
+  font-size: 1.375rem;
+  letter-spacing: 0.3em;
+}
+.center {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+  text-align: center;
+}
+.name {
+  overflow: hidden;
+  max-width: 14rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

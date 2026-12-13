@@ -49,9 +49,27 @@
   text-decoration: none;
   border-radius: var(--radius-s);
 }
+.end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  margin-left: auto;
+}
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+/* the name and «Выйти» need room next to five sections; below that they live in the profile */
+@media (width < 1024px) {
+  .account {
+    display: none;
+  }
+}
 .nav {
   display: flex;
-  margin-left: auto;
   padding: 3px;
   border-radius: var(--radius-pill);
   background: var(--nav-track);
@@ -160,7 +178,11 @@
   .theme {
     display: none;
   }
-  .shell {
+  /* without the bottom bar (login pages) the theme switch stays in the slim header */
+  .shell:not(.withBar) .theme {
+    display: block;
+  }
+  .withBar {
     padding-bottom: calc(var(--bbar-h) + env(safe-area-inset-bottom));
   }
   .bottomBar {
@@ -170,7 +192,8 @@
     right: 0;
     bottom: 0;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     padding: 0 2px env(safe-area-inset-bottom);
     color: var(--bar-label);
     border-top: 1px solid var(--bar-rim);
