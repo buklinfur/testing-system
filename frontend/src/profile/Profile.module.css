@@ -1,0 +1,115 @@
+.page {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+@media (width >= 768px) {
+  .page {
+    grid-template-columns: var(--side-w) minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+}
+.column {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.card {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+/* initials in a glossy ring: the gel of the primary button */
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  font-size: 2.25rem;
+  font-weight: 700;
+  color: var(--gel-primary-text);
+  text-shadow: var(--gel-label-shadow);
+  border: 3px solid rgb(255 255 255 / 85%);
+  border-radius: 50%;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 55%) 0%, rgb(255 255 255 / 10%) 46%, transparent 48%),
+    linear-gradient(180deg, var(--gel-primary-1), var(--gel-primary-2) 55%, var(--gel-primary-3));
+  box-shadow:
+    0 4px 12px rgb(10 60 140 / 30%),
+    inset 0 -3px 8px rgb(0 40 120 / 25%);
+}
+.name {
+  margin: 0;
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.login {
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.form {
+  display: grid;
+  gap: var(--space-3);
+}
+.note {
+  margin: 0;
+  color: var(--text-muted);
+}
+.alert {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font-weight: 700;
+  color: var(--error-text);
+  background: var(--error-bg);
+  border: 1px solid var(--error-border);
+  border-radius: var(--radius-s);
+}
+.zones {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: var(--space-1);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-s);
+}
+.zone {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-s);
+  cursor: pointer;
+}
+.zone:hover {
+  background: var(--row-alt);
+}
+.zone input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+.zoneName {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.zoneId {
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+.zoneClock {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}

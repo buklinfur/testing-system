@@ -11,25 +11,29 @@ import { loginUrl } from "./auth/next.ts";
 import { homeFor, useMe } from "./auth/session.ts";
 import { AppShell } from "./layout/AppShell.tsx";
 import { navFor } from "./layout/nav.ts";
-import { usePageTitle } from "./layout/usePageTitle.ts";
-import { ACCESS } from "./strings.ts";
-import { EmptyState } from "./ui/EmptyState.tsx";
+import { NotFoundView, RouteError, ServerDownView } from "./pages/problems.tsx";
 
 /** «/»: the home of the role, or the login. */
 function Home() {
   const me = useMe();
-  if (me.isPending || me.isError) return <WaitingShell />;
+  if (me.isError) {
+    return (
+      <AppShell nav={[]}>
+        <ServerDownView onRetry={() => void me.refetch()} />
+      </AppShell>
+    );
+  }
+  if (me.isPending) return <WaitingShell />;
   return <Navigate to={me.data.state === "active" ? homeFor(me.data.user.role) : loginUrl(window.location)} replace />;
 }
 
-/** Stage 6 makes it a page of its own; for now the shell with a short note. */
+/** An unknown address: the sections of the role when someone is signed in, none for a guest. */
 function NotFound() {
-  usePageTitle(ACCESS.notFoundTitle);
   const me = useMe();
   const nav = me.data?.state === "active" ? navFor(me.data.user.role) : [];
   return (
     <AppShell nav={nav}>
-      <EmptyState title={ACCESS.notFoundTitle}>{ACCESS.notFound}</EmptyState>
+      <NotFoundView />
     </AppShell>
   );
 }
@@ -42,6 +46,7 @@ export const routes: RouteObject[] = [
   {
     path: "/",
     HydrateFallback: WaitingShell,
+    ErrorBoundary: RouteError,
     children: [
       { index: true, element: <Home /> },
       { path: "login", element: <LoginPage /> },
@@ -72,7 +77,7 @@ export const routes: RouteObject[] = [
             index: true,
             lazy: async () => ({ Component: (await import("./admin/pages.tsx")).AdminHomePage }),
           },
-          { path: "*", element: <EmptyState>{ACCESS.adminSoon}</EmptyState> },
+          { path: "*", element: <NotFoundView /> },
         ],
       },
       { path: "*", element: <NotFound /> },

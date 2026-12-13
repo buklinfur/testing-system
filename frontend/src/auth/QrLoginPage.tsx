@@ -7,15 +7,18 @@ import { ApiError } from "../api/errors.ts";
 import { usePageTitle } from "../layout/usePageTitle.ts";
 import { AUTH } from "../strings.ts";
 import { Button } from "../ui/Button.tsx";
+import { ServerDownView } from "../pages/problems.tsx";
 import { ErrorState } from "../ui/ErrorState.tsx";
 import { Spinner } from "../ui/Spinner.tsx";
 import styles from "./Auth.module.css";
 import { AuthFrame } from "./AuthFrame.tsx";
-import { DEFAULT_LOCK_S, formatWait } from "./login-machine.ts";
+import { DEFAULT_LOCK_S, failureKind, formatWait } from "./login-machine.ts";
 import { logoutRequest } from "./logout.ts";
 import { HOME, LOGIN_PATH } from "./next.ts";
 import { captureQrToken, capturedQrToken, forgetQrToken } from "./qr-token.ts";
 import { homeFor, ME_KEY, meFromSession, useMe, type Me } from "./session.ts";
+
+const FAILURE_TEXT = { network: AUTH.network, server: AUTH.server, refused: AUTH.refused } as const;
 
 /** The lockout of a 429 as moments (called from the error callback, never during render). */
 function lockFrom(retryAfterS: number | null): { now: number; until: number } {
@@ -139,14 +142,14 @@ export function QrLoginPage() {
   if (token !== null && qr.isError) {
     return (
       <AuthFrame title={AUTH.qrTitle}>
-        <ErrorState onRetry={() => { retry(token); }}>{error?.status === 0 ? AUTH.network : AUTH.server}</ErrorState>
+        <ErrorState onRetry={() => { retry(token); }}>{error === null ? AUTH.server : FAILURE_TEXT[failureKind(error)]}</ErrorState>
       </AuthFrame>
     );
   }
   if (me.isError && qr.isIdle) {
     return (
       <AuthFrame title={AUTH.qrTitle}>
-        <ErrorState onRetry={() => void me.refetch()}>{AUTH.serverDown}</ErrorState>
+        <ServerDownView onRetry={() => void me.refetch()} />
       </AuthFrame>
     );
   }

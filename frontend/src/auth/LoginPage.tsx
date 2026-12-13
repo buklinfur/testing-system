@@ -6,7 +6,7 @@ import { data, studentApi } from "../api/client.ts";
 import { usePageTitle } from "../layout/usePageTitle.ts";
 import { AUTH } from "../strings.ts";
 import { Button } from "../ui/Button.tsx";
-import { ErrorState } from "../ui/ErrorState.tsx";
+import { ServerDownView } from "../pages/problems.tsx";
 import { TextInput } from "../ui/Field.tsx";
 import { Spinner } from "../ui/Spinner.tsx";
 import styles from "./Auth.module.css";
@@ -22,6 +22,7 @@ const PROBLEM_TEXT: Readonly<Record<LoginProblem, string>> = {
   mfa_expired: AUTH.mfaExpired,
   network: AUTH.network,
   server: AUTH.server,
+  refused: AUTH.refused,
 };
 
 /** /login: password, then the TOTP code for an admin (also after a reload in the middle: me says mfa_pending). */
@@ -40,7 +41,7 @@ export function LoginPage() {
   if (me.isError) {
     return (
       <AuthFrame title={AUTH.title}>
-        <ErrorState onRetry={() => void me.refetch()}>{AUTH.serverDown}</ErrorState>
+        <ServerDownView onRetry={() => void me.refetch()} />
       </AuthFrame>
     );
   }

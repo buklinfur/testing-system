@@ -96,7 +96,8 @@ cd frontend && npm ci && npm run build      # → frontend/dist (index.html, ass
   библиотека в начальном чанке, — а не цель оптимизации: учеников около десяти. CodeMirror, KaTeX и админка — всё
   равно отдельные чанки (ленивые маршруты). `npm run size` (`scripts/size.mjs`) читает `dist/.vite/manifest.json`,
   складывает gzip входного чанка и всех его статических импортов (ленивые не считаются) и завершается с кодом 1 сверх
-  бюджета. Декабрь 2026: этап 2 — 103 КБ (почти всё React, React DOM и React Router), этап 4.2 — 107 КБ.
+  бюджета. Декабрь 2026: этап 2 — 103 КБ (почти всё React, React DOM и React Router), этап 4.2 — 107 КБ,
+  конец 5.1 — 121 КБ (страницы входа в основном чанке, разделы — ленивые чанки).
 - `frontend/dist` и `frontend/node_modules` в git не входят.
 
 **Отдача на установке** (D-109, `backend/app/frontend.py`). Сборку делает разработчик (`npm ci && npm run build`, от
@@ -138,8 +139,8 @@ frontend/
     api-types.mjs           типы API из docs/openapi-*.json (npm run gen:api / check:api)
     size.mjs                размер начального JS (npm run size)
   src/
-    main.tsx                монтирование React: стили, QueryClientProvider, ToastProvider, RouterProvider
-    App.tsx                 корневой компонент (до маршрутов этапа 5 — оболочка с пустой страницей)
+    main.tsx                монтирование React: токен QR из адреса, стили, роутер, подписка на «сессия пропала»
+    routes.tsx              маршруты (§8): вход, разделы по ролям за RoleGate, 404, граница ошибок
     app-info.ts             APP_TITLE = "Solvr", pageTitle() — «Solvr — <страница>»
     strings.ts              все тексты интерфейса; у вердиктов — только короткие подписи капсул (§7)
     api/                    всё общение с сервером (§6)
@@ -149,7 +150,14 @@ frontend/
     ui/                     компоненты: Button, Field/TextInput, ModuleBlock, Capsule и VerdictBadge/StatusBadge/
                             GradeBadge/PlaceBadge, Skeleton, Spinner, EmptyState, ErrorState, Toast, LcdCounter,
                             Banners88, Guestbook, Marquee, Logo, ThemeSwitch, SkyBackground, icons — CSS Modules
-    layout/                 AppShell (шапка, колонки, подвал, нижняя панель), nav.ts (разделы)
+    layout/                 AppShell (шапка, колонки, подвал, нижняя панель), nav.ts (разделы ролей),
+                            usePageTitle
+    auth/                   кто вошёл (session.ts), вход и QR, next, охранник ролей, выход, «сессия пропала» (§8)
+    time/                   время в поясе пользователя: formatDateTime, formatRelative, effectiveZone, поиск поясов
+    profile/                /profile: карточка, пояс, смена пароля (правила паролей бэкенда — password-policy.ts),
+                            тема, выход
+    pages/                  «не найдено», «нет доступа», «сервер недоступен», граница ошибок маршрутов
+    student/, admin/        разделы ученика и админская часть — отдельные ленивые чанки (пока заглушки)
     assets/art/             рисунки владельца (README.md), index.ts — таблица «имя → файл или null»
     dev/kit/                /dev/kit — все элементы на настоящих компонентах, только dev-сервер (D-110, D-111)
     *.test.ts               тесты vitest рядом с кодом (логика без DOM)
@@ -232,3 +240,25 @@ frontend/
 - `node:fs` в тестах: vitest отдаёт CSS пустой строкой даже с `?raw`, поэтому `tokens.test.ts` читает файл сам.
   Типы Node (`@types/node`, dev) подключает только этот тест (`/// <reference types="node" />`): в `tsconfig.json`
   остаётся `types: ["vite/client"]`, и коду приложения глобальные типы Node недоступны.
+
+## 8. Вход, роли, время
+
+- **Кто вошёл** — `auth/session.ts` `useMe()`: `active` с пользователем, `mfa_pending` (админ без кода) или гость;
+  ключ запроса `ME_KEY`. После входа, смены пароля и пояса ответ `SessionOut` кладётся в этот ключ — без
+  повторного `/me`.
+- **Маршруты** — `routes.tsx`: `/login`, `/login/qr` — в основном чанке; разделы ученика и `/admin/*` — ленивые
+  чанки за `RoleGate` (`auth/guard.ts`: гость → `/login?next=`, ученик в админке — «Нет доступа», админ в
+  разделах ученика → `/admin`); `/profile` — обеим ролям. Новый раздел — маршрут в `routes.tsx` и пункт в
+  `layout/nav.ts`.
+- **`next`** — только через `safeNext` (`auth/next.ts`): путь этого сайта и никогда не страница входа.
+- **QR** — токен из `#` вынимается в `main.tsx` до роутера, адрес чистится `history.replaceState`, токен живёт
+  только в памяти (`auth/qr-token.ts`).
+- **Сессия пропала** (401 вне `/api/auth`) — `auth/signed-out.ts`: переход ко входу с `next`, затем кэш забыт; на
+  страницах входа перехода нет (D-112).
+- **Время** — сервер отдаёт UTC; показывать только через `time/time.ts` в поясе `effectiveZone(user)`: пояс профиля,
+  иначе браузера (D-024). Даты — `formatDateTime` (год — только не текущий), «сколько осталось» — `formatRelative`,
+  сравнение по дням — `dayIn`. Тесты — несколько поясов, граница года, переход на летнее время.
+- **Тексты ошибок паролей** — английские сообщения `password_policy` переводит `profile/password-policy.ts`; тест
+  читает `backend/app/auth/passwords.py` и падает, если у правила бэкенда нет русского текста.
+- **Ошибки** — граница ошибок маршрутов (`pages/problems.tsx` `RouteError`): поломка страницы — «Обновить
+  страницу»; чанк старой сборки исчез после обновления сервера — отдельная фраза об этом.

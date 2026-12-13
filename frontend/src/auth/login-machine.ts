@@ -6,7 +6,7 @@ import { ApiError } from "../api/errors.ts";
 
 export type LoginStep = "password" | "totp" | "done";
 
-export type LoginProblem = "invalid_password" | "invalid_code" | "mfa_expired" | "network" | "server";
+export type LoginProblem = "invalid_password" | "invalid_code" | "mfa_expired" | "network" | "server" | "refused";
 
 export interface LoginState {
   step: LoginStep;
@@ -48,7 +48,14 @@ function failed(state: LoginState, error: unknown, now: number): LoginState {
   } else if (error.status === 401) {
     return { ...base, problem: "invalid_password" };
   }
-  return { ...base, problem: error.status === 0 ? "network" : "server" };
+  return { ...base, problem: failureKind(error) };
+}
+
+/** No answer (status 0), an answer of a broken server (5xx), or a refusal the page did not expect (other 4xx:
+ * for example origin_not_allowed when the site is opened at an address other than JUDGE_PUBLIC_ORIGIN). */
+export function failureKind(error: ApiError): "network" | "server" | "refused" {
+  if (error.status === 0) return "network";
+  return error.status >= 500 ? "server" : "refused";
 }
 
 export function loginReducer(state: LoginState, event: LoginEvent): LoginState {

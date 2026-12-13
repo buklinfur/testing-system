@@ -2,9 +2,9 @@ import { Navigate, Outlet, useLocation } from "react-router";
 
 import { AppShell } from "../layout/AppShell.tsx";
 import { navFor } from "../layout/nav.ts";
-import { ACCESS, AUTH } from "../strings.ts";
+import { ForbiddenView, ServerDownView } from "../pages/problems.tsx";
+import { AUTH } from "../strings.ts";
 import { Button } from "../ui/Button.tsx";
-import { ErrorState } from "../ui/ErrorState.tsx";
 import { Spinner } from "../ui/Spinner.tsx";
 import styles from "./Auth.module.css";
 import { decideAccess, type Area } from "./guard.ts";
@@ -45,7 +45,7 @@ export function RoleGate({ area }: { area: Area }) {
   if (me.isError) {
     return (
       <AppShell nav={[]}>
-        <ErrorState onRetry={() => void me.refetch()}>{AUTH.serverDown}</ErrorState>
+        <ServerDownView onRetry={() => void me.refetch()} />
       </AppShell>
     );
   }
@@ -57,7 +57,7 @@ export function RoleGate({ area }: { area: Area }) {
   return (
     <AppShell nav={navFor(user.role)} account={<AccountBox user={user} />}>
       {access.kind === "forbidden" ? (
-        <ErrorState title={ACCESS.forbiddenTitle}>{ACCESS.forbidden}</ErrorState>
+        <ForbiddenView />
       ) : (
         <Outlet />
       )}

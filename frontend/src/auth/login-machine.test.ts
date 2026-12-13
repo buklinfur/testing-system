@@ -66,6 +66,8 @@ describe("login machine", () => {
   it("network and server failures", () => {
     expect(run(initialLogin(), { type: "failed", error: err(0, NETWORK_ERROR), now: NOW }).problem).toBe("network");
     expect(run(initialLogin(), { type: "failed", error: err(502, "http_502"), now: NOW }).problem).toBe("server");
+    expect(run(initialLogin(), { type: "failed", error: err(403, "origin_not_allowed"), now: NOW }).problem).toBe("refused");
+    expect(run(initialLogin("totp"), { type: "failed", error: err(403, "csrf_token_required"), now: NOW }).problem).toBe("refused");
     expect(run(initialLogin(), { type: "failed", error: new TypeError("x"), now: NOW }).problem).toBe("server");
   });
 
