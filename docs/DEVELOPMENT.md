@@ -20,6 +20,37 @@
 - Файлы dev-стека — в `~/.cache/judge-blobs`: всегда `export JUDGE_BLOB_DIR=$HOME/.cache/judge-blobs` для dev_seed,
   judgectl и smoke на judge_test (`/tmp` очищается при перезапуске WSL, а база ссылается на блобы).
 
+### Dev-стек веб-интерфейса с нуля
+
+Секреты dev-стека — в `~/.config/judge/dev.env` (0600, вне репозитория, рядом с `test.env`): `JUDGE_SECRET_KEY`
+(ключ Fernet), `UI_STUDENT_PASSWORD`, `UI_ADMIN_PASSWORD`, `UI_ADMIN_TOTP_FILE` (секрет TOTP `ui-admin`, 0600). На
+экран они не выводятся; scratchpad для них не годится (пропадает).
+
+```bash
+.venv/bin/python deploy/dev/dev-accounts.py     # учётки ui-student и ui-admin на judge_test; dev.env; идемпотентно
+.venv/bin/python deploy/dev/totp-code.py        # текущий код TOTP ui-admin (только код)
+deploy/dev/dev-stack.sh start                   # public :8000, internal :8002, воркер local, Vite :5173
+deploy/dev/dev-stack.sh status | stop           # stop — kill по сохранённым PID
+```
+
+- `dev-accounts.py` всегда берёт базу из `JUDGE_TEST_DATABASE_URL` файла `test.env` (не `judge_test` — отказ), чужой
+  `DATABASE_URL` не читает. Меняет только то, что не совпадает: пароль, который больше не подходит, задаётся заново
+  (сеансы этого пользователя завершаются); секрет TOTP, который ключ не расшифровывает или который не совпадает с
+  файлом, выпускается заново. Без изменений печатает «unchanged». Пароли — в `dev.env`; для приложения-аутентификатора —
+  QR `~/.config/judge/ui-admin-totp.png` (0600).
+- Вход: `http://localhost:5173` (не `127.0.0.1`: другой Origin — 403 `origin_not_allowed`), `ui-student` /
+  `UI_STUDENT_PASSWORD`, `ui-admin` / `UI_ADMIN_PASSWORD` + код `totp-code.py` (код принимается один раз — следующий
+  вход ждёт следующих 30 с).
+- `dev-stack.sh start [public] [internal] [worker] [vite]` — без имён все четыре. Воркер — небезопасный бэкенд `local`
+  без песочницы (`JUDGE_ALLOW_UNSAFE_LOCAL=1 JUDGE_DEV=1`, D-065), только здесь; его токен —
+  `~/.config/judge/ui-dev-worker-token` (создаётся при первом старте, `ui-dev-<время>`). PID и логи — в каталоге
+  `mktemp` под `~/.cache/judge-dev`, его путь — в `~/.cache/judge-dev/current`.
+- **Данные dev живут в схеме `public` базы `judge_test`.** `tests/pg` их не затирает: каждый класс работает в своей
+  одноразовой схеме `t_<время>_<hex>` (`m_…` у миграций), чистит `TRUNCATE` только в ней, уборка прерванных прогонов
+  удаляет только схемы этого формата, блобы тестов — во временных каталогах. Если данные всё же пропали (сброс базы,
+  `check-reset-db.sh`, ручная правка), — повторить `dev-accounts.py` (и сценарий данных интерфейса): они
+  идемпотентны.
+
 ## 2. Порядок работы
 
 - Проект делится на модули (`ROADMAP.md`), модуль — на сессии, сессия — на этапы. Каждый модуль — в своей ветке
@@ -121,6 +152,10 @@ python -m unittest discover -s tests/pg -t . -v                             # Po
 # Миграции (env.py читает DATABASE_URL); локально — схема public базы judge_test
 export DATABASE_URL=$JUDGE_TEST_DATABASE_URL
 alembic upgrade head && alembic check
+
+# Dev-стек веб-интерфейса (§1): учётки ui-*, код TOTP, процессы
+.venv/bin/python deploy/dev/dev-accounts.py && deploy/dev/dev-stack.sh start
+.venv/bin/python deploy/dev/totp-code.py
 
 # Dev-стек на judge_test (только для разработки: обе команды меняют данные)
 export JUDGE_BLOB_DIR=$HOME/.cache/judge-blobs

@@ -65,11 +65,14 @@ npm install --before=<сегодня минус 7 дней, ISO> пакет@ве
 Браузер открывает **`http://localhost:5173`** (не `127.0.0.1`: от этого зависят Origin и Secure-cookie). Vite отдаёт
 интерфейс и проксирует `/api` в публичное приложение на `127.0.0.1:8000`; браузер видит один origin.
 
+Обычно весь стек поднимает `deploy/dev/dev-stack.sh start` (учётки и секреты — `deploy/dev/dev-accounts.py`,
+`DEVELOPMENT.md` §1 «Dev-стек веб-интерфейса с нуля»); ниже — то же вручную.
+
 ```bash
 # терминал 1: публичное приложение на тестовой базе (DEPLOY_WSL2.md §9)
-set -a; . ~/.config/judge/test.env; set +a
+set -a; . ~/.config/judge/test.env; . ~/.config/judge/dev.env; set +a   # dev.env: JUDGE_SECRET_KEY и др.
 export DATABASE_URL=$JUDGE_TEST_DATABASE_URL JUDGE_BLOB_DIR=$HOME/.cache/judge-blobs
-export JUDGE_SECRET_KEY=<ключ Fernet тестового стека> JUDGE_PUBLIC_ORIGIN=http://localhost:5173
+export JUDGE_PUBLIC_ORIGIN=http://localhost:5173
 PYTHONPATH=.:backend python -m app.public_main
 
 # терминал 2
