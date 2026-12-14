@@ -1,7 +1,8 @@
 """Development only: the data of the web UI screens on judge_test (docs/DEVELOPMENT.md §1). Run by deploy/dev/ui-data.sh,
 which loads the environment and starts and stops the internal API and a worker around it:
 
-    ui_data.py seed      problems, a material, the group ui-class, the contests ui-*, submissions; waits for judging
+    ui_data.py seed [--refresh-times]
+                         problems, a material, the group ui-class, the contests ui-*, submissions; waits for judging
     ui_data.py queued    (worker stopped) two submissions of ui-student that stay «queued» until a worker runs
     ui_data.py needs-worker    exit 0 when something needs a worker (a check, judging), 3 when nothing does
 
@@ -221,17 +222,108 @@ def ensure_members() -> None:
         changed.append(f"group {GROUP} members")
 
 
-def apply_contests() -> None:
-    for slug in CONTESTS:
-        out = judgectl("contest", "apply", DATA / "contests" / f"{slug}.yaml").strip()
-        if "no changes" not in out:
-            changed.append(f"contest {slug}")
-        say(out.splitlines()[-1] if out else f"{slug}: applied")
-        state = contest_state(slug)
-        if getattr(state, "value", state) == "draft":
-            judgectl("contest", "publish", slug)
-            say(f"{slug}: published")
-            changed.append(f"contest {slug} published")
+# ------------------------------------------------------------------------------------------------- contest times
+# The dates in deploy/dev/ui-data/contests/*.yaml are placeholders for the schema. A contest that is not there yet gets
+# times relative to now (wanted_times); a normal run keeps the times the base has, so it changes nothing; with
+# --refresh-times every time that no longer gives the intended state is computed again from now. A start never moves
+# later (the submissions already made stay inside the window), an end moves only for the state it has to show.
+DAY, HOUR = 86400, 3600
+
+
+def iso(t) -> str:
+    return t.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def parse(text):
+    from datetime import datetime
+    return datetime.fromisoformat(str(text).replace("Z", "+00:00")) if text else None
+
+
+def started_at(contest: str, login: str):
+    from sqlalchemy import select
+    from app.models import Contest, Participation, User
+    with db() as s:
+        return s.execute(select(Participation.started_at).join(Contest, Contest.id == Participation.contest_id)
+                         .join(User, User.id == Participation.user_id)
+                         .where(Contest.slug == contest, User.login == login)).scalar()
+
+
+def wanted_times(slug: str, now, current) -> dict:
+    """{field: value} and {"problems": {label: {field: value}}} giving `slug` its intended state at `now`; a current
+    time (`current`: the spec of the base, or None) is kept while it still does."""
+    from datetime import timedelta as td
+    cur = current or {}
+    start, end = parse(cur.get("starts_at")), parse(cur.get("ends_at"))
+    due = {p["label"]: p for p in cur.get("problems") or []}
+    out: dict = {"problems": {}}
+    if slug == "ui-upcoming":  # starts in a month, four hours long
+        start = start if start and start > now + td(days=7) else now + td(days=30)
+        out.update(starts_at=iso(start), ends_at=iso(start + td(hours=4)))
+        return out
+    if slug == "ui-over":  # ended days ago
+        end = end if end and end < now - td(days=1) else now - td(days=4)
+        start = start if start and start < end - td(days=7) else end - td(days=40)
+        out.update(starts_at=iso(start), ends_at=iso(end))
+        return out
+    start = start if start and start < now - td(days=1) else now - td(days=14)  # never later than it is
+    end = end if end and end > now + td(days=60) else now + td(days=365)
+    out.update(starts_at=iso(start), ends_at=iso(end))
+    if slug == "ui-running":
+        b, e, h = (parse(due.get(x, {}).get(k)) for x, k in (("B", "due_at"), ("E", "due_at"), ("H", "available_from")))
+        out["problems"] = {
+            "B": {"due_at": iso(b if b and start < b < now - td(hours=1) else now - td(days=2))},
+            "E": {"due_at": iso(e if e and e > now + td(days=7) else now + td(days=30))},
+            "H": {"available_from": iso(h if h and now + td(days=30) < h < end else now + td(days=300))}}
+    if slug == "ui-personal-started":  # ui-student's own window stays open: the duration grows from their start
+        began = started_at(slug, ME)
+        duration = str(cur.get("personal_duration") or "168h")
+        hours = int(duration[:-1]) if duration.endswith("h") and duration[:-1].isdigit() else 168
+        if began is not None and began + td(hours=hours) < now + td(days=1):
+            hours = int((now - began).total_seconds() // HOUR) + 168
+        out["personal_duration"] = f"{hours}h"
+    return out
+
+
+def contest_file(slug: str, tmp: Path, refresh: bool) -> Path:
+    """The contest file of ui-data with its times: those of the base for a normal run, wanted_times otherwise."""
+    import json
+    from datetime import datetime, timezone
+    import yaml
+    spec = yaml.safe_load((DATA / "contests" / f"{slug}.yaml").read_text(encoding="utf-8"))
+    current = json.loads(judgectl("contest", "show", slug, "--json"))["spec"] if contest_state(slug) else None
+    if current is not None and not refresh:
+        times = {k: current[k] for k in ("starts_at", "ends_at", "personal_duration") if current.get(k)}
+        times["problems"] = {p["label"]: {k: p[k] for k in ("due_at", "available_from") if p.get(k)}
+                             for p in current.get("problems") or []}
+    else:
+        now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
+        times = wanted_times(slug, now, current)
+    for problem in spec.get("problems") or []:
+        problem.update(times["problems"].get(problem["label"], {}))
+    spec.update({k: v for k, v in times.items() if k != "problems" and k in spec})
+    path = tmp / f"{slug}.yaml"
+    path.write_text(yaml.safe_dump(spec, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    return path
+
+
+def apply_contests(refresh: bool = False) -> None:
+    with tempfile.TemporaryDirectory(prefix="ui-contests-") as tmp:
+        for slug in CONTESTS:
+            apply_one(slug, contest_file(slug, Path(tmp), refresh))
+
+
+def apply_one(slug: str, path: Path) -> None:
+    out = judgectl("contest", "apply", path).strip()
+    if "no changes" not in out:
+        changed.append(f"contest {slug}")
+    for line in out.splitlines()[1:] if "no changes" not in out else []:
+        say(line.strip())
+    say(out.splitlines()[0] if out else f"{slug}: applied")
+    state = contest_state(slug)
+    if getattr(state, "value", state) == "draft":
+        judgectl("contest", "publish", slug)
+        say(f"{slug}: published")
+        changed.append(f"contest {slug} published")
 
 
 def pins() -> list:
@@ -366,11 +458,11 @@ def send(contest: str, student: str, items: list, label: str = None) -> None:
     changed.append(f"submissions {contest} {login_of(student)}")
 
 
-def seed() -> None:
+def seed(refresh: bool = False) -> None:
     import_problems()
     ensure_material()
     ensure_group()
-    apply_contests()
+    apply_contests(refresh)
     follow_new_versions()
     with tempfile.TemporaryDirectory(prefix="ui-data-") as tmp:
         blocks = plan(Path(tmp))
@@ -421,8 +513,8 @@ def needs_worker() -> list:
     for slug in EXAMPLE_PROBLEMS + UI_PROBLEMS:
         if getattr(latest_status(slug), "value", None) == "pending_check":
             reasons.append(f"check of {slug}")
-    for slug in CONTESTS:
-        if "no changes" not in judgectl("contest", "apply", DATA / "contests" / f"{slug}.yaml", "--dry-run"):
+    for slug in CONTESTS:  # a contest to create brings submissions (counted below); times need no worker
+        if not contest_state(slug):
             reasons.append(f"contest {slug}")
     if any(newest is not None and newest != version for _c, _l, version, newest in pins()):
         reasons.append("a new version to pin")
@@ -445,7 +537,7 @@ def main(argv: list) -> int:
         return 2
     step = argv[0] if argv else ""
     if step == "seed":
-        seed()
+        seed(refresh="--refresh-times" in argv[1:])
     elif step == "queued":
         queued()
     elif step == "needs-worker":

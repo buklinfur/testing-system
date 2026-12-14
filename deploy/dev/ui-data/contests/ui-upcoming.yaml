@@ -1,4 +1,6 @@
-# Development data of the web UI: starts in November 2027, entry by the invite code (~/.config/judge/ui-data.txt).
+# Development data of the web UI: starts in a month, entry by the invite code (~/.config/judge/ui-data.txt).
+# The dates below are placeholders: deploy/dev/ui_data.py sets the times relative to now when it creates the contest
+# or with ui-data.sh --refresh-times, and otherwise keeps the times already applied.
 format_version: 1
 slug: ui-upcoming
 title: "Витрина: скоро"

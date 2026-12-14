@@ -1,5 +1,7 @@
-# Development data of the web UI. Absolute dates, so that applying it again changes nothing: «running» until the end
-# of 2027. Every type of problem; B is past its due (late submissions), E is due later, H opens only in November 2027.
+# Development data of the web UI: «running» for a year. Every type of problem; B is past its due (late submissions),
+# E is due later, H opens only near the end.
+# The dates below are placeholders: deploy/dev/ui_data.py sets the times relative to now when it creates the contest
+# or with ui-data.sh --refresh-times, and otherwise keeps the times already applied.
 format_version: 1
 slug: ui-running
 title: "Витрина: идёт сейчас"

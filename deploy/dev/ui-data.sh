@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Development only: the data of the web UI screens on judge_test (docs/DEVELOPMENT.md §1), idempotent:
-#   deploy/dev/ui-data.sh
+#   deploy/dev/ui-data.sh [--refresh-times]
+# --refresh-times: the times of the contests ui-* again relative to now, each in its intended state (running, upcoming,
+# over, personal window open / ended); without it the times in the base are kept and a run changes nothing.
 # Needs the dev stack stopped. A worker (with its internal API) is started, and stopped by PID, only when something
 # needs one (ui_data.py needs-worker: a new problem version, a contest change, missing submissions, judging left):
 # 1. deploy/dev/ui_data.py seed - problems, a material, the group ui-class, the contests ui-*, their
@@ -8,6 +10,7 @@
 # that stay «queued» until a worker runs. A second run changes nothing and says so. Invite codes of ui-code and
 # ui-upcoming: ~/.config/judge/ui-data.txt (0600).
 set -euo pipefail
+case "${1:-}" in "" | --refresh-times) ;; *) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;; esac
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 CONFIG="$HOME/.config/judge"
@@ -30,10 +33,10 @@ NEED=0
 case $NEED in
   0) "$STACK" start internal worker
      trap '"$STACK" stop' EXIT
-     "$PY" "$ROOT/deploy/dev/ui_data.py" seed
+     "$PY" "$ROOT/deploy/dev/ui_data.py" seed "$@"
      "$STACK" stop
      trap - EXIT ;;
-  3) "$PY" "$ROOT/deploy/dev/ui_data.py" seed ;;   # nothing to check or judge: no worker, the queued ones stay queued
+  3) "$PY" "$ROOT/deploy/dev/ui_data.py" seed "$@" ;;   # nothing to check or judge: no worker, the queued ones stay queued
   *) exit "$NEED" ;;
 esac
 "$PY" "$ROOT/deploy/dev/ui_data.py" queued

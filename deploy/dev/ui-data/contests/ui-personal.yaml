@@ -1,8 +1,10 @@
 # Development data of the web UI: a personal timer of 90 minutes; ui-student has not pressed «Начать».
+# The dates below are placeholders: deploy/dev/ui_data.py sets the times relative to now when it creates the contest
+# or with ui-data.sh --refresh-times, and otherwise keeps the times already applied.
 format_version: 1
 slug: ui-personal
 title: "Витрина: личный таймер (не начат)"
-description: "90 минут с момента нажатия «Начать». Начать можно до конца 2027 года."
+description: "90 минут с момента нажатия «Начать». Начать можно до конца контеста."
 starts_at: 2026-12-01T00:00:00+07:00
 ends_at: 2027-12-31T23:00:00+07:00
 timing_mode: personal

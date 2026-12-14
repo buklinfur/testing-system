@@ -1,4 +1,6 @@
-# Development data of the web UI: ended on 10 December 2026; upsolving allowed, all tests open after the end.
+# Development data of the web UI: ended a few days ago; upsolving allowed, all tests open after the end.
+# The dates below are placeholders: deploy/dev/ui_data.py sets the times relative to now when it creates the contest
+# or with ui-data.sh --refresh-times, and otherwise keeps the times already applied.
 format_version: 1
 slug: ui-over
 title: "Витрина: завершён"

@@ -1,4 +1,6 @@
 # Development data of the web UI: a personal timer of 1 minute; after it ends the leaderboard opens to the student.
+# The dates below are placeholders: deploy/dev/ui_data.py sets the times relative to now when it creates the contest
+# or with ui-data.sh --refresh-times, and otherwise keeps the times already applied.
 format_version: 1
 slug: ui-personal-done
 title: "Витрина: личный таймер (окончен)"
