@@ -1,0 +1,15 @@
+# Development data of the web UI: a personal timer of 90 minutes; ui-student has not pressed «Начать».
+format_version: 1
+slug: ui-personal
+title: "Витрина: личный таймер (не начат)"
+description: "90 минут с момента нажатия «Начать». Начать можно до конца 2027 года."
+starts_at: 2026-12-01T00:00:00+07:00
+ends_at: 2027-12-31T23:00:00+07:00
+timing_mode: personal
+personal_duration: 1h30m
+leaderboard: visible
+access: { mode: open }
+submit_cooldown_sec: 0
+problems:
+  - { label: A, problem: sum-of-two }
+  - { label: B, problem: ui-verdicts }

@@ -1,0 +1,13 @@
+# Development data of the web UI: a personal timer of 1 minute; after it ends the leaderboard opens to the student.
+format_version: 1
+slug: ui-personal-done
+title: "Витрина: личный таймер (окончен)"
+starts_at: 2026-12-01T00:00:00+07:00
+ends_at: 2027-12-31T23:00:00+07:00
+timing_mode: personal
+personal_duration: 1m
+leaderboard: visible
+access: { mode: open }
+submit_cooldown_sec: 0
+problems:
+  - { label: A, problem: sum-of-two }

@@ -118,20 +118,18 @@ status() {
 }
 
 stop() {
-  local dir pids=() n; dir=$(state_dir)
+  local dir n; dir=$(state_dir)
   [ -n "$dir" ] && [ -d "$dir" ] || { echo "not started"; return 0; }
-  for n in vite worker public internal; do
-    if alive "$dir" "$n"; then
-      kill "$(cat "$dir/$n.pid")" && pids+=("$(cat "$dir/$n.pid")") && echo "stopping $n (PID $(cat "$dir/$n.pid"))"
-    fi
+  # the worker first, and wait for it: it finishes its current job and delivers the result to the internal API,
+  # which must still be up then (JUDGE_DRAIN_TIMEOUT_S is 120 s)
+  for n in vite public worker internal; do
+    alive "$dir" "$n" || continue
+    local pid; pid=$(cat "$dir/$n.pid")
+    kill "$pid" && echo "stopping $n (PID $pid)"
+    local limit=20; [ "$n" = worker ] && limit=300
+    for _ in $(seq $limit); do [ -d "/proc/$pid" ] || break; sleep 0.5; done
+    [ -d "/proc/$pid" ] && echo "dev-stack: $n (PID $pid) still runs: kill $pid by hand" >&2
   done
-  for _ in $(seq 40); do  # the worker drains its current job first
-    local left=0
-    for p in "${pids[@]}"; do [ -d "/proc/$p" ] && left=1; done
-    [ $left = 0 ] && break
-    sleep 0.5
-  done
-  for p in "${pids[@]}"; do [ -d "/proc/$p" ] && echo "dev-stack: PID $p still runs (kill $p by hand)" >&2; done
   echo "stopped; logs stay in $dir"
 }
 

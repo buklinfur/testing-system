@@ -45,11 +45,20 @@ deploy/dev/dev-stack.sh status | stop           # stop — kill по сохра�
   без песочницы (`JUDGE_ALLOW_UNSAFE_LOCAL=1 JUDGE_DEV=1`, D-065), только здесь; его токен —
   `~/.config/judge/ui-dev-worker-token` (создаётся при первом старте, `ui-dev-<время>`). PID и логи — в каталоге
   `mktemp` под `~/.cache/judge-dev`, его путь — в `~/.cache/judge-dev/current`.
+- **Данные для экранов** — `deploy/dev/ui-data.sh` (dev-стек должен быть остановлен: сценарий сам поднимает
+  внутреннее API и воркер и гасит их по PID). Всё пишется путями админа и ученика: `judgectl problem import`,
+  `material create`, `group create/add`, `contest apply/publish`, `dev_seed --contest` (`--login ui-student`,
+  `--answers-file` для задач без кода); база только читается — чтобы понять, что уже есть, и дождаться проверки.
+  Идемпотентно: тот же пакет — «already exists», тот же `contest.yaml` — «no changes», блок посылок ученика в контесте
+  пропускается, если у него там уже есть посылки; последняя строка — `nothing to change` или что изменилось. Состав —
+  `deploy/dev/ui-data/` (пакеты `ui-verdicts`, `ui-files-io`, `ui-multifile`, решения на каждый вердикт, контесты
+  `ui-*` с абсолютными датами, ответы квизов); коды приглашения — `~/.config/judge/ui-data.txt` (0600). Последним
+  шагом при остановленном воркере уходят две посылки `ui-student` в задачу D контеста `ui-running`: они «в очереди»,
+  пока воркер не запущен (`dev-stack.sh start public vite` — стек без воркера).
 - **Данные dev живут в схеме `public` базы `judge_test`.** `tests/pg` их не затирает: каждый класс работает в своей
   одноразовой схеме `t_<время>_<hex>` (`m_…` у миграций), чистит `TRUNCATE` только в ней, уборка прерванных прогонов
   удаляет только схемы этого формата, блобы тестов — во временных каталогах. Если данные всё же пропали (сброс базы,
-  `check-reset-db.sh`, ручная правка), — повторить `dev-accounts.py` (и сценарий данных интерфейса): они
-  идемпотентны.
+  `check-reset-db.sh`, ручная правка), — повторить `dev-accounts.py` и `ui-data.sh`: они идемпотентны.
 
 ## 2. Порядок работы
 
@@ -154,7 +163,7 @@ export DATABASE_URL=$JUDGE_TEST_DATABASE_URL
 alembic upgrade head && alembic check
 
 # Dev-стек веб-интерфейса (§1): учётки ui-*, код TOTP, процессы
-.venv/bin/python deploy/dev/dev-accounts.py && deploy/dev/dev-stack.sh start
+.venv/bin/python deploy/dev/dev-accounts.py && deploy/dev/ui-data.sh && deploy/dev/dev-stack.sh start
 .venv/bin/python deploy/dev/totp-code.py
 
 # Dev-стек на judge_test (только для разработки: обе команды меняют данные)

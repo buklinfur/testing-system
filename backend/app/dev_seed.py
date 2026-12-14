@@ -30,6 +30,11 @@
   private thread of an assignment), with the rules of comment_rules.py and the rate JUDGE_COMMENT_RATE_PER_MIN.
   Prints {comment_id, thread_id, kind, login}; a refusal stops with its code and exit code 1. Not with --text-file.
 * `--user N`: the submissions belong to student `dev-student-N` (created on demand), default 1.
+* `--login LOGIN`: instead, an existing active student with this login (e.g. ui-student of deploy/dev/dev-accounts.py);
+  a missing login or one that is not an active student stops dev_seed with exit code 1. Only with --contest, not
+  with --user.
+* `--answers-file F.json` (with --contest): the answers of a problem without code (choice, text_answer), the JSON
+  object of the API body's `answers` ({"q1": ["b"], "a1": "10"}), through the same student.submissions.submit.
 * `--source` / `--archive` / `--entry`: the solution (a zip for `--archive`); without `--source` a correct
   Python a + b solution is sent. Code-less problems (choice, text_answer) are not supported here.
 
@@ -85,6 +90,22 @@ def _get_or_create(session: Session, model, where: dict, **values):
 def _student(session: Session, n: int) -> User:
     return _get_or_create(session, User, {"login": f"dev-student-{n}"}, password_hash="!",
                           display_name=f"Dev Student {n}", role=Role.student)
+
+
+class NoSuchStudent(Exception):
+    pass
+
+
+def _named_student(session: Session, login: str) -> User:
+    """--login: an existing active student; never created here (a real account has a password of its own)."""
+    user = session.execute(select(User).where(User.login == login)).scalar_one_or_none()
+    if user is None or user.role != Role.student or not user.is_active:
+        raise NoSuchStudent(f"--login {login}: no active student with this login")
+    return user
+
+
+def _the_student(session: Session, args) -> User:
+    return _named_student(session, args.login) if args.login else _student(session, args.user)
 
 
 BUILTIN_FILES = {
@@ -161,9 +182,13 @@ def submit_to_contest(session: Session, blobs: BlobStore, settings: Settings, ar
         if i:  # each submission is its own request; the first one was received at `now` above
             now = datetime.now(timezone.utc)
         try:  # the one path of a student's submission (4b.1): intake, rate, access rules, blob, queue
-            made = student_submissions.submit(
-                session, student, blobs, settings.submit, contest.slug, cp.label, now, language=args.language,
-                source=None if args.archive else source, archive=source if args.archive else None, entry=args.entry)
+            if args.answers_file:
+                body = {"answers": json.loads(args.answers_file.read_text(encoding="utf-8"))}
+            else:
+                body = {"language": args.language, "source": None if args.archive else source,
+                        "archive": source if args.archive else None, "entry": args.entry}
+            made = student_submissions.submit(session, student, blobs, settings.submit, contest.slug, cp.label, now,
+                                              **body)
         except StudentError as exc:
             wait = f" (retry in {exc.retry_after_s} s)" if exc.retry_after_s else ""
             print(f"dev_seed: refused by the access rules: {exc.code}{wait}", file=sys.stderr)
@@ -232,7 +257,10 @@ def main(argv=None) -> int:
     parser.add_argument("--language", default="python", choices=["python", "c", "cpp"])
     parser.add_argument("--archive", action="store_true", help="--source is a zip with several files")
     parser.add_argument("--entry", help="entry file inside the archive (interpreted languages)")
-    parser.add_argument("--user", type=int4, default=1, help="student number: dev-student-N")
+    parser.add_argument("--user", type=int4, default=None, help="student number: dev-student-N (default 1)")
+    parser.add_argument("--login", help="an existing active student instead of dev-student-N")
+    parser.add_argument("--answers-file", type=Path,
+                        help="with --contest: the answers (JSON object) of a problem without code")
     parser.add_argument("--count", type=int4, default=1)
     parser.add_argument("--contest", help="slug of a published contest (with --label): through the access rules")
     parser.add_argument("--label", help="the problem's label in --contest")
@@ -245,6 +273,14 @@ def main(argv=None) -> int:
     parser.add_argument("--comment", help="with --item: write this comment instead of handing in work")
     parser.add_argument("--private", action="store_true", help="with --comment: in the student's private thread")
     args = parser.parse_args(argv)
+    if args.login and args.user is not None:
+        parser.error("--login names the student: not with --user")
+    if args.login and args.contest is None:
+        parser.error("--login goes with --contest")
+    if args.user is None:
+        args.user = 1
+    if args.answers_file and (args.contest is None or args.source or args.archive):
+        parser.error("--answers-file goes with --contest, not with --source or --archive")
     if args.comment is not None and (args.item is None or args.text_file or args.file or args.link):
         parser.error("--comment goes with --item, not with --text-file, --file or --link")
     if any(len(link) > 2 for link in args.link or []):
@@ -281,9 +317,12 @@ def main(argv=None) -> int:
         admin = _get_or_create(session, User, {"login": "dev-teacher"}, password_hash="!",
                                display_name="Dev Teacher", role=Role.admin)
         if args.contest:
-            student = _student(session, args.user)
             try:
+                student = _the_student(session, args)
                 out = submit_to_contest(session, blobs, settings, args, student, source)
+            except NoSuchStudent as exc:
+                print(f"dev_seed: {exc}", file=sys.stderr)
+                return 1
             except service.ContestError as exc:
                 print(f"dev_seed: {exc}", file=sys.stderr)
                 return 1

@@ -1,0 +1,21 @@
+# Development data of the web UI (deploy/dev/ui-data.sh): file input/output and a statement that shows every kind of
+# Markdown the UI renders. statement/images/ is written by deploy/dev/ui_data.py at import time (a PNG drawn with
+# zlib, the same bytes every time, and a text file named .png that the server offers as a download only).
+format_version: 1
+slug: ui-files-io
+title: { ru: "Сумма квадратов (файлы)" }
+type: batch
+io: { mode: files, input: input.txt, output: output.txt }
+limits:
+  time_ms: 1000
+  memory_mb: 256
+  per_language:
+    python: { time_multiplier: 2 }
+languages: [python, c, cpp]
+checker: { type: tokens }
+feedback: first_fail
+test_groups:
+  - { name: samples, tests: "tests/sample*.in", points: 0, visibility: open, show_in_statement: true }
+  - { name: main, tests: "tests/main*.in", points: 100, scoring: sum }
+solutions:
+  - { path: solutions/ok.py, expect: OK }

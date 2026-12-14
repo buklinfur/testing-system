@@ -1,0 +1,18 @@
+# Development data of the web UI (deploy/dev/ui-data.sh): a + b with every verdict the UI shows.
+# Limits are small on purpose: deploy/dev/ui-data/solutions/ reach TL (CPU and wall), ML and OL against them.
+format_version: 1
+slug: ui-verdicts
+title: { ru: "Сумма: витрина вердиктов" }
+type: batch
+limits: { time_ms: 1000, wall_ms: 3000, memory_mb: 128, output_kb: 64 }
+languages: [python, c, cpp]
+# custom: a wrong format is PE, not WA
+checker: { type: custom, path: checker/check.cpp }
+feedback: full
+test_groups:
+  - { name: samples, tests: "tests/sample*.in", points: 0, visibility: open, show_in_statement: true }
+  - { name: small, tests: "tests/small*.in", points: 40, scoring: sum, visibility: open }
+  - { name: large, tests: "tests/large*.in", points: 60, scoring: all_or_nothing, depends_on: [small] }
+solutions:
+  - { path: solutions/ok.py, expect: OK }
+  - { path: solutions/wa.py, expect: WA }

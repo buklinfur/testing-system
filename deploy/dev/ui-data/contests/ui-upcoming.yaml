@@ -1,0 +1,11 @@
+# Development data of the web UI: starts in November 2027, entry by the invite code (~/.config/judge/ui-data.txt).
+format_version: 1
+slug: ui-upcoming
+title: "Витрина: скоро"
+description: "Олимпиада начнётся позже. Код приглашения выдаст учитель."
+starts_at: 2027-11-01T10:00:00+07:00
+ends_at: 2027-11-01T14:00:00+07:00
+leaderboard: after_end
+access: { mode: code }
+problems:
+  - { label: A, problem: sum-of-two }

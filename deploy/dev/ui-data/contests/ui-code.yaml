@@ -1,0 +1,14 @@
+# Development data of the web UI: entry by the invite code (in ~/.config/judge/ui-data.txt), ui-student has not
+# entered; a 30-second pause between submissions and at most 10 per problem.
+format_version: 1
+slug: ui-code
+title: "Витрина: вход по коду"
+starts_at: 2026-12-01T00:00:00+07:00
+ends_at: 2027-12-31T23:00:00+07:00
+leaderboard: visible
+access: { mode: code }
+submit_cooldown_sec: 30
+max_submissions_per_problem: 10
+problems:
+  - { label: A, problem: sum-of-two }
+  - { label: B, problem: pair-with-sum }

@@ -3,6 +3,7 @@ ProblemStore -> the runner (local backend) judges the package's own reference so
 verdicts. Skipped unless JUDGE_TEST_DATABASE_URL is set."""
 import contextlib
 import io
+import json
 import os
 import shutil
 import tempfile
@@ -23,7 +24,7 @@ if URL and HAVE_SA:
     from app import db, dev_seed
     from app.blobstore import BlobStore
     from app.manifest_db import build_manifest
-    from app.models import ProblemVersion, Submission, User
+    from app.models import Contest, ContestProblem, ProblemVersion, Submission, User
     from runner.config import RunnerConfig
     from runner.judge import Judge
     from worker.cache import DiskCache
@@ -109,6 +110,65 @@ class DevSeedTests(PgCase):
                               .where(Submission.is_archive.is_(True))).all()
         self.assertEqual(sorted(login for _s, login in subs), ["dev-student-4"] * 2 + ["dev-student-5"] * 2)
         self.assertTrue(all(s.entry_file == "main.py" for s, _l in subs))
+
+    def run_seed(self, *argv):
+        env = {"JUDGE_DEV": "1", "JUDGE_BLOB_DIR": str(self.tmp / "blobs"), "JUDGE_SUBMIT_RATE_PER_MIN": "0"}
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.dict(os.environ, env), mock.patch.object(db, "get_sessionmaker", lambda: self.Session), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = dev_seed.main(list(argv))
+        return code, out.getvalue(), err.getvalue()
+
+    def no_cooldown(self):
+        contest = self.s.get(Contest, self.seed["cp"].contest_id)
+        contest.submit_cooldown_sec = 0
+        self.s.commit()
+
+    def test_login_submits_as_an_existing_active_student_only(self):
+        self.no_cooldown()
+        me = self.student(1)
+        self.s.commit()
+        code, out, err = self.run_seed("--contest", "c", "--label", "A", "--login", me.login)
+        self.assertEqual(code, 0, err)
+        sub = self.s.execute(select(Submission)).scalar_one()
+        self.assertEqual(sub.user_id, me.id)
+        self.assertEqual(self.s.execute(select(func.count()).select_from(User)
+                                        .where(User.login.like("dev-student-%"))).scalar_one(), 0)
+        for login in ("nobody", "admin"):
+            with self.subTest(login=login):
+                code, _out, err = self.run_seed("--contest", "c", "--label", "A", "--login", login)
+                self.assertEqual(code, 1)
+                self.assertIn("no active student", err)
+        me.is_active = False
+        self.s.commit()
+        self.assertEqual(self.run_seed("--contest", "c", "--label", "A", "--login", me.login)[0], 1)
+        self.assertEqual(self.s.execute(select(func.count()).select_from(Submission)).scalar_one(), 1)
+        for argv in (("--login", me.login), ("--contest", "c", "--label", "A", "--login", me.login, "--user", "2")):
+            with self.subTest(argv=argv), self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+                self.run_seed(*argv)
+
+    def test_answers_file_submits_the_answers_of_a_problem_without_code(self):
+        self.no_cooldown()
+        quiz = self.version(EXAMPLES / "quiz-python-basics")
+        self.s.add(ContestProblem(contest_id=self.seed["cp"].contest_id, problem_id=quiz.problem_id,
+                                  problem_version_id=quiz.id, label="Q", position=1))
+        self.s.commit()
+        answers = {"q1": ["b"], "q2": ["a", "b"], "q3": ["c"]}
+        path = self.tmp / "answers.json"
+        path.write_text(json.dumps(answers), encoding="utf-8")
+        code, out, err = self.run_seed("--contest", "c", "--label", "Q", "--answers-file", str(path))
+        self.assertEqual(code, 0, err)
+        sub = self.s.execute(select(Submission)).scalar_one()
+        self.assertEqual(sub.answers, answers)
+        self.assertIsNone(sub.source_sha256)
+        path.write_text(json.dumps({"q9": ["a"]}), encoding="utf-8")
+        code, _out, err = self.run_seed("--contest", "c", "--label", "Q", "--answers-file", str(path))
+        self.assertEqual(code, 1)
+        self.assertIn("answers_invalid", err)  # the intake of the student API decides, not dev_seed
+        for argv in (("--answers-file", str(path)), ("--contest", "c", "--label", "Q", "--answers-file", str(path),
+                                                     "--source", str(path))):
+            with self.subTest(argv=argv), self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+                self.run_seed(*argv)
 
     def test_refuses_without_the_dev_flag(self):
         with mock.patch.dict(os.environ, {"JUDGE_DEV": ""}):

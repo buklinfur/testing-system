@@ -1,0 +1,11 @@
+# Development data of the web UI: for the group ui-class (ui-student, dev-student-1, dev-student-2), no code.
+format_version: 1
+slug: ui-group
+title: "Витрина: для группы"
+starts_at: 2026-12-01T00:00:00+07:00
+ends_at: 2027-12-31T23:00:00+07:00
+leaderboard: visible
+access: { mode: groups, groups: [ui-class] }
+submit_cooldown_sec: 0
+problems:
+  - { label: A, problem: sum-of-two }

@@ -1,0 +1,28 @@
+# Development data of the web UI. Absolute dates, so that applying it again changes nothing: «running» until the end
+# of 2027. Every type of problem; B is past its due (late submissions), E is due later, H opens only in November 2027.
+format_version: 1
+slug: ui-running
+title: "Витрина: идёт сейчас"
+description: |
+  Все типы задач и все вердикты. **Markdown** в описании: формула $a + b$, [ссылка](https://example.org),
+  список:
+  - задачи A–G открыты;
+  - задача H появится позже.
+starts_at: 2026-12-01T00:00:00+07:00
+ends_at: 2027-12-31T23:00:00+07:00
+leaderboard: visible
+access: { mode: open }
+submit_cooldown_sec: 0
+problems:
+  - { label: A, problem: ui-verdicts }
+  - label: B
+    problem: ui-files-io
+    due_at: 2026-12-12T23:59:59+07:00
+    after_due: { statement: visible, submit: late }
+    note_md: "Срок прошёл: посылки принимаются, но отмечаются как поздние."
+  - { label: C, problem: ui-multifile }
+  - { label: D, problem: guess-number }
+  - { label: E, problem: pair-with-sum, due_at: 2027-06-01T18:00:00+07:00 }
+  - { label: F, problem: quiz-python-basics }
+  - { label: G, problem: what-is-the-output }
+  - { label: H, problem: sum-of-two, available_from: 2027-11-01T09:00:00+07:00 }

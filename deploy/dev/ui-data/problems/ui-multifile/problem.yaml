@@ -1,0 +1,14 @@
+# Development data of the web UI (deploy/dev/ui-data.sh): a solution of several files sent as a zip.
+format_version: 1
+slug: ui-multifile
+title: { ru: "Площадь треугольника (несколько файлов)" }
+type: batch
+limits: { time_ms: 1000, memory_mb: 256 }
+languages: [python, cpp]
+checker: { type: float, eps: 0.000001 }
+feedback: first_fail
+# no entry: Python runs main.py by default; a named entry would be required of a C++ archive too
+submission: { allow_archive: true, max_archive_kb: 64, max_files: 5 }
+test_groups:
+  - { name: samples, tests: "tests/sample*.in", points: 0, visibility: open, show_in_statement: true }
+  - { name: main, tests: "tests/main*.in", points: 100, scoring: sum }

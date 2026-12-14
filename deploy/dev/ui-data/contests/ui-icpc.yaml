@@ -1,0 +1,14 @@
+# Development data of the web UI: an ICPC leaderboard (solved, penalty minutes), running until the end of 2027.
+format_version: 1
+slug: ui-icpc
+title: "Витрина: ICPC"
+starts_at: 2026-12-01T00:00:00+07:00
+ends_at: 2027-12-31T23:00:00+07:00
+scoring_mode: icpc
+leaderboard: visible
+access: { mode: open }
+submit_cooldown_sec: 0
+problems:
+  - { label: A, problem: sum-of-two }
+  - { label: B, problem: pair-with-sum }
+  - { label: C, problem: ui-verdicts }

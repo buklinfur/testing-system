@@ -1,0 +1,14 @@
+# Development data of the web UI: ended on 10 December 2026; upsolving allowed, all tests open after the end.
+format_version: 1
+slug: ui-over
+title: "Витрина: завершён"
+starts_at: 2026-11-01T09:00:00+07:00
+ends_at: 2026-12-10T18:00:00+07:00
+leaderboard: after_end
+access: { mode: open }
+allow_upsolving: true
+tests_after_end: true
+submit_cooldown_sec: 0
+problems:
+  - { label: A, problem: sum-of-two }
+  - { label: B, problem: ui-verdicts }
