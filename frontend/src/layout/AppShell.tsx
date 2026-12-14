@@ -18,6 +18,8 @@ export interface AppShellProps {
   nav?: readonly NavItem[];
   /** The signed-in user and «Выйти» at the right of the header (wide screens; on a phone — in the profile). */
   account?: ReactNode;
+  /** The load display of a signed-in user: a strip under the header, at the right (it decides itself when to hide). */
+  load?: ReactNode;
 }
 
 /**
@@ -25,7 +27,7 @@ export interface AppShellProps {
  * the theme switch, two columns; < 768 px — a slim glass bar with the name, one column and a glossy bottom bar with
  * icons and labels (the theme switch lives in the profile there). A footer with the 88×31 banners.
  */
-export function AppShell({ children, aside, nav = STUDENT_NAV, account }: AppShellProps) {
+export function AppShell({ children, aside, nav = STUDENT_NAV, account, load }: AppShellProps) {
   const hasNav = nav.length > 0;
   return (
     <div className={cx(styles.shell, hasNav && styles.withBar)}>
@@ -53,6 +55,7 @@ export function AppShell({ children, aside, nav = STUDENT_NAV, account }: AppShe
           </div>
         </div>
       </header>
+      {load === undefined ? null : <div className={styles.strip}>{load}</div>}
       <div className={cx(styles.body, aside !== undefined && styles.twoColumns)}>
         {aside === undefined ? null : <aside className={styles.aside}>{aside}</aside>}
         <main id="main" className={styles.main} tabIndex={-1}>

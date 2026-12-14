@@ -32,6 +32,35 @@ export function nextInterval(baseMs: number | false, failures: number, isHidden:
   return backoff(baseMs, failures);
 }
 
+/** After this many failed polls in a row the numbers on the screen are marked stale (they stay shown). */
+export const STALE_AFTER = 2;
+
+/**
+ * Failed polls in a row: query.state.fetchFailureCount starts again at every fetch (and counts the retries inside
+ * it), so it cannot say «the last two polls failed». Wrap the queryFn of a polled query that has retry: false.
+ */
+export function failureStreak() {
+  let failed = 0;
+  return {
+    async run<T>(fetchOnce: () => Promise<T>): Promise<T> {
+      try {
+        const value = await fetchOnce();
+        failed = 0;
+        return value;
+      } catch (error) {
+        failed += 1;
+        throw error;
+      }
+    },
+    get failed(): number {
+      return failed;
+    },
+    get stale(): boolean {
+      return failed >= STALE_AFTER;
+    },
+  };
+}
+
 /**
  * A refetchInterval for useQuery: `refetchInterval: every(STANDINGS_MS)`, or a function of the data
  * (`every((d) => submissionInterval(d?.poll_after_s))`). Use with refetchIntervalInBackground: false.

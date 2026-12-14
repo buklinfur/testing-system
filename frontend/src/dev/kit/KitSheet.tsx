@@ -2,6 +2,8 @@ import { useState } from "react";
 
 import { STUDENT_NAV } from "../../layout/nav.ts";
 import { AppShell } from "../../layout/AppShell.tsx";
+import { LoadView } from "../../layout/LoadIndicator.tsx";
+import type { LoadOut } from "../../layout/load.ts";
 import { VERDICT_SHORT } from "../../strings.ts";
 import { Banners88 } from "../../ui/Banners88.tsx";
 import { Button } from "../../ui/Button.tsx";
@@ -22,12 +24,24 @@ import { GradeBadge, PlaceBadge, StatusBadge, VerdictBadge } from "../../ui/Verd
  * The sheet of /dev/kit: every element of STYLE_BRIEF.md §9 on the real components (src/ui, src/layout). The
  * texts of the samples are samples; the texts of the interface come from strings.ts.
  */
+const LOAD_SAMPLE: LoadOut = {
+  level: "busy",
+  queue_length: 3,
+  workers_online: 5,
+  workers_busy: 5,
+  typical_seconds: 4,
+  my_position: null,
+  my_wait_seconds: null,
+  server_time: "2026-12-14T06:00:00Z",
+};
+
 export function KitSheet() {
   return (
     <AppShell
+      load={<LoadView load={LOAD_SAMPLE} />}
       aside={
-        <ModuleBlock title="Загрузка" color="green">
-          <LcdCounter queue={3} judging={5} />
+        <ModuleBlock title="Колонка страницы">
+          <p>Например, сведения о контесте.</p>
         </ModuleBlock>
       }
     >
@@ -178,6 +192,16 @@ function LoadBlock() {
         <LcdCounter queue={0} judging={0} />
         <LcdCounter queue={3} judging={5} />
         <LcdCounter queue={1234} judging={12} />
+      </div>
+      <p>
+        Под шапкой: на широком экране всегда, на телефоне — только когда посылка ученика в очереди или проверка стоит.
+      </p>
+      <div className="kit-row">
+        <LoadView load={LOAD_SAMPLE} />
+        <LoadView load={{ ...LOAD_SAMPLE, my_position: 2, my_wait_seconds: 130 }} />
+        <LoadView load={{ ...LOAD_SAMPLE, level: "offline", workers_online: 0, workers_busy: 0 }} />
+        <LoadView load={LOAD_SAMPLE} stale />
+        <LoadView load={undefined} />
       </div>
       <div style={{ marginTop: 12 }}>
         <Banners88 />

@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { backoff, every, LOAD_MS, MAX_MS, nextInterval, STANDINGS_MS, submissionInterval } from "./polling.ts";
+import {
+  backoff,
+  every,
+  failureStreak,
+  LOAD_MS,
+  MAX_MS,
+  nextInterval,
+  STANDINGS_MS,
+  submissionInterval,
+} from "./polling.ts";
 import { shouldRetry } from "./query.ts";
 import { errorFromBody, networkError } from "./errors.ts";
 
@@ -48,5 +57,32 @@ describe("query retry", () => {
     expect(shouldRetry(1, errorFromBody(502, null, null))).toBe(true);
     expect(shouldRetry(2, errorFromBody(502, null, null))).toBe(false);
     expect(shouldRetry(0, errorFromBody(404, { detail: "not_found" }, null))).toBe(false);
+  });
+});
+
+describe("failureStreak", () => {
+  const ok = () => Promise.resolve(1);
+  const fail = () => Promise.reject(new Error("down"));
+
+  it("stale after two failed polls in a row, fresh again after one that passes", async () => {
+    const streak = failureStreak();
+    await streak.run(ok);
+    expect(streak.stale).toBe(false);
+    await expect(streak.run(fail)).rejects.toThrow("down");
+    expect([streak.failed, streak.stale]).toEqual([1, false]);
+    await expect(streak.run(fail)).rejects.toThrow("down");
+    expect([streak.failed, streak.stale]).toEqual([2, true]);
+    await expect(streak.run(fail)).rejects.toThrow("down");
+    expect(streak.stale).toBe(true);
+    await expect(streak.run(ok)).resolves.toBe(1);
+    expect([streak.failed, streak.stale]).toEqual([0, false]);
+  });
+
+  it("failures with a success between them are not in a row", async () => {
+    const streak = failureStreak();
+    await expect(streak.run(fail)).rejects.toThrow();
+    await streak.run(ok);
+    await expect(streak.run(fail)).rejects.toThrow();
+    expect(streak.stale).toBe(false);
   });
 });

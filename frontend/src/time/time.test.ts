@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { clockIn, dayIn, effectiveZone, formatDateTime, formatRelative, searchZones } from "./time.ts";
+import { clockIn, dayIn, effectiveZone, formatDateTime, formatRelative, formatWait, searchZones } from "./time.ts";
 
 const NOW = new Date("2026-12-14T06:00:00Z");
 
@@ -89,5 +89,17 @@ describe("searchZones", () => {
 describe("clockIn", () => {
   it("the time now in a zone", () => {
     expect(clockIn("Asia/Novosibirsk", NOW)).toBe("13:00");
+  });
+});
+
+describe("formatWait", () => {
+  it("under a minute, minutes rounded up, hours", () => {
+    expect(formatWait(0)).toBe("меньше минуты");
+    expect(formatWait(59)).toBe("меньше минуты");
+    expect(formatWait(60)).toBe("около 1 мин");
+    expect(formatWait(61)).toBe("около 2 мин");
+    expect(formatWait(3599)).toBe("около 60 мин");
+    expect(formatWait(5400)).toBe("около 2 ч");
+    expect(formatWait(Number.NaN)).toBe("меньше минуты");
   });
 });

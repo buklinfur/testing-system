@@ -672,8 +672,8 @@ export interface paths {
         };
         /**
          * Get Load
-         * @description {level: free | busy | overloaded | offline, queue_length, workers_online, workers_busy, typical_seconds,
-         *     my_position, my_wait_seconds} (my_* only for a student with something queued).
+         * @description Queue length, busy workers, typical judging time and, for a student with something queued, their best place
+         *     and expected wait.
          */
         get: operations["get_load_api_load_get"];
         put?: never;
@@ -857,6 +857,31 @@ export interface components {
             title?: string | null;
             /** Url */
             url: string;
+        };
+        /**
+         * LoadOut
+         * @description The load indicator; my_position and my_wait_seconds are null unless a student has something queued.
+         */
+        LoadOut: {
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "free" | "busy" | "overloaded" | "offline";
+            /** My Position */
+            my_position: number | null;
+            /** My Wait Seconds */
+            my_wait_seconds: number | null;
+            /** Queue Length */
+            queue_length: number;
+            /** Server Time */
+            server_time: string;
+            /** Typical Seconds */
+            typical_seconds: number;
+            /** Workers Busy */
+            workers_busy: number;
+            /** Workers Online */
+            workers_online: number;
         };
         /** LoginBody */
         LoginBody: {
@@ -2027,7 +2052,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["LoadOut"];
                 };
             };
         };

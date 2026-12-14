@@ -116,6 +116,76 @@
         "title": "LinkIn",
         "type": "object"
       },
+      "LoadOut": {
+        "additionalProperties": false,
+        "description": "The load indicator; my_position and my_wait_seconds are null unless a student has something queued.",
+        "properties": {
+          "level": {
+            "enum": [
+              "free",
+              "busy",
+              "overloaded",
+              "offline"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "my_position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Position"
+          },
+          "my_wait_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Wait Seconds"
+          },
+          "queue_length": {
+            "title": "Queue Length",
+            "type": "integer"
+          },
+          "server_time": {
+            "title": "Server Time",
+            "type": "string"
+          },
+          "typical_seconds": {
+            "title": "Typical Seconds",
+            "type": "number"
+          },
+          "workers_busy": {
+            "title": "Workers Busy",
+            "type": "integer"
+          },
+          "workers_online": {
+            "title": "Workers Online",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "level",
+          "queue_length",
+          "workers_online",
+          "workers_busy",
+          "typical_seconds",
+          "my_position",
+          "my_wait_seconds",
+          "server_time"
+        ],
+        "title": "LoadOut",
+        "type": "object"
+      },
       "LoginBody": {
         "properties": {
           "login": {
@@ -1963,13 +2033,15 @@
     },
     "/api/load": {
       "get": {
-        "description": "{level: free | busy | overloaded | offline, queue_length, workers_online, workers_busy, typical_seconds,\nmy_position, my_wait_seconds} (my_* only for a student with something queued).",
+        "description": "Queue length, busy workers, typical judging time and, for a student with something queued, their best place\nand expected wait.",
         "operationId": "get_load_api_load_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/LoadOut"
+                }
               }
             },
             "description": "Successful Response"

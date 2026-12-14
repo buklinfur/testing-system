@@ -144,6 +144,15 @@
   }
 }
 
+/* ---------------------------------------------------------------- the load display */
+.strip {
+  display: flex;
+  justify-content: flex-end;
+  width: calc(100% - 2 * var(--space-2));
+  max-width: var(--content-max);
+  margin: 0 auto;
+}
+
 /* ---------------------------------------------------------------- footer */
 .footer {
   display: flex;

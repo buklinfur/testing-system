@@ -156,6 +156,11 @@ export const LOAD = {
   queue: "в очереди",
   judging: "проверяется",
   aria: (queue: number, judging: number) => `В очереди: ${String(queue)}, проверяется: ${String(judging)}`,
+  unknown: "Загрузка проверки пока неизвестна",
+  stale: "данные устарели",
+  offline: "Проверка сейчас не идёт: посылки ждут в очереди.",
+  mine: (place: number) => `Ваша посылка — ${String(place)}-я в очереди`,
+  wait: (text: string) => `, ждать ${text}.`,
 } as const;
 
 export const COMMON = {

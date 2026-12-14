@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from "react-router";
 
 import { AppShell } from "../layout/AppShell.tsx";
+import { LoadIndicator } from "../layout/LoadIndicator.tsx";
 import { navFor } from "../layout/nav.ts";
 import { ForbiddenView, ServerDownView } from "../pages/problems.tsx";
 import { AUTH } from "../strings.ts";
@@ -55,7 +56,7 @@ export function RoleGate({ area }: { area: Area }) {
   if (me.data.state !== "active") return null;
   const { user } = me.data;
   return (
-    <AppShell nav={navFor(user.role)} account={<AccountBox user={user} />}>
+    <AppShell nav={navFor(user.role)} account={<AccountBox user={user} />} load={<LoadIndicator />}>
       {access.kind === "forbidden" ? (
         <ForbiddenView />
       ) : (

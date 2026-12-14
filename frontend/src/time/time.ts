@@ -78,6 +78,13 @@ export function formatRelative(iso: string, now: Date = new Date()): string {
   return "";
 }
 
+/** An expected wait: «меньше минуты», «около 3 мин», «около 2 ч» (abbreviations: no plural forms to pick). */
+export function formatWait(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 60) return "меньше минуты";
+  if (seconds < 3600) return `около ${String(Math.ceil(seconds / 60))} мин`;
+  return `около ${String(Math.round(seconds / 3600))} ч`;
+}
+
 /** Every zone this browser knows, with UTC (some engines leave it out of the list). */
 export function knownZones(): readonly string[] {
   const zones = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [];

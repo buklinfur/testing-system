@@ -22,6 +22,9 @@
   color: var(--lcd-text);
   text-shadow: 0 0 6px var(--lcd-glow);
 }
+.stale .text {
+  text-shadow: none;
+}
 @media (width < 768px) {
   .lcd {
     font-size: 13px;

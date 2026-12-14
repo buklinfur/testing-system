@@ -15,5 +15,6 @@ describe("LCD digits", () => {
     expect(pad(-1, 2)).toBe("00");
     expect(pad(Number.NaN, 2)).toBe("00");
     expect(pad(2.7, 2)).toBe("02");
+    expect(pad(null, 3)).toBe("---");
   });
 });

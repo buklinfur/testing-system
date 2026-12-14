@@ -156,7 +156,6 @@ EMPTY_SCHEMA_ALLOWED = frozenset({
     "POST /api/feed/{item_id}/work",
     "GET /api/feed/{item_id}/work/files/{file_id}",
     "GET /api/library",
-    "GET /api/load",
     "GET /api/materials/{material_id}",
     "GET /api/materials/{material_id}/attachments/{attachment_id}",
     "GET /api/submissions",
