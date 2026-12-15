@@ -3,6 +3,10 @@ import { useState } from "react";
 import { STUDENT_NAV } from "../../layout/nav.ts";
 import { AppShell } from "../../layout/AppShell.tsx";
 import { LoadView } from "../../layout/LoadIndicator.tsx";
+import { StartDialogText } from "../../student/contests/ContestsPage.tsx";
+import type { ContestRow } from "../../student/contests/model.ts";
+import { CONTESTS } from "../../strings.ts";
+import { ConfirmDialog } from "../../ui/ConfirmDialog.tsx";
 import type { LoadOut } from "../../layout/load.ts";
 import { VERDICT_SHORT } from "../../strings.ts";
 import { Banners88 } from "../../ui/Banners88.tsx";
@@ -45,6 +49,7 @@ export function KitSheet() {
         </ModuleBlock>
       }
     >
+      <StartDialogBlock />
       <ModuleBlock title="1. Небо D — фон всей страницы">
         <p>
           Холм слева, вода на всю ширину позади него, пузыри. Ниже — «окно» без панелей: через него видно небо; холм и
@@ -181,6 +186,47 @@ function VerdictsBlock() {
       <p className="kit-note">
         «XX» — неизвестный код: показывается как есть. Подписи — strings.ts; полное название — подсказка с сервера.
       </p>
+    </ModuleBlock>
+  );
+}
+
+const SAMPLE_PERSONAL: ContestRow = {
+  slug: "sample",
+  title: "Олимпиада 8 класса",
+  mode: "full",
+  phase: "running",
+  state: "published",
+  starts_at: "2026-12-01T03:00:00Z",
+  ends_at: "2026-12-31T16:00:00Z",
+  timing_mode: "personal",
+  personal_duration: 5400,
+  access_mode: "open",
+  has_access: true,
+  joined: false,
+  joined_via: null,
+  started_at: null,
+  window: null,
+  standings_open: false,
+};
+
+function StartDialogBlock() {
+  const [open, setOpen] = useState(false);
+  return (
+    <ModuleBlock title="0. Диалог «Начать»" color="orange">
+      <p>
+        Окно со стеклянным заголовком; на телефоне — шторка снизу, кнопки во всю ширину. Фокус при открытии — на
+        «Отмена»: случайный Enter не запускает таймер. Esc закрывает.
+      </p>
+      <Button onClick={() => { setOpen(true); }}>Открыть диалог</Button>
+      <ConfirmDialog
+        open={open}
+        title={CONTESTS.startTitle(SAMPLE_PERSONAL.title)}
+        confirmLabel={CONTESTS.startConfirm}
+        onConfirm={() => { setOpen(false); }}
+        onCancel={() => { setOpen(false); }}
+      >
+        <StartDialogText row={SAMPLE_PERSONAL} zone="Asia/Novosibirsk" />
+      </ConfirmDialog>
     </ModuleBlock>
   );
 }

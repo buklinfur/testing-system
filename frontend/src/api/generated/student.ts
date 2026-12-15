@@ -813,6 +813,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AfterDueOut */
+        AfterDueOut: {
+            /**
+             * Statement
+             * @enum {string}
+             */
+            statement: "visible" | "hidden";
+            /**
+             * Submit
+             * @enum {string}
+             */
+            submit: "no" | "late" | "yes";
+        };
         /**
          * CommentBody
          * @description Markdown, at most 4000 characters (comment_too_long); the generous limit here only guards the parser.
@@ -821,13 +834,174 @@ export interface components {
             /** Body */
             body: string;
         };
+        /** ContestListOut */
+        ContestListOut: {
+            /** Items */
+            items: components["schemas"]["ContestRowOut"][];
+            /** Server Time */
+            server_time: string;
+        };
+        /**
+         * ContestPageOut
+         * @description The row and server_time; the rest only with mode full. problems is empty before the student's time begins
+         *     (problem_count says how many). entered only in the answer to enter.
+         */
+        ContestPageOut: {
+            /**
+             * Access Mode
+             * @enum {string}
+             */
+            access_mode: "open" | "code" | "groups" | "code_or_groups";
+            /** Description Md */
+            description_md?: string | null;
+            /** Ends At */
+            ends_at: string | null;
+            /** Entered */
+            entered?: ("ok" | "rejoin_with_code") | null;
+            /**
+             * Groups
+             * @default []
+             */
+            groups: components["schemas"]["GroupRefOut"][];
+            /** Has Access */
+            has_access: boolean;
+            /** Joined */
+            joined: boolean;
+            /** Joined Via */
+            joined_via: ("open" | "code" | "group") | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "full" | "own_results";
+            /** Personal Duration */
+            personal_duration: number | null;
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "before" | "running" | "over";
+            /**
+             * Problem Count
+             * @default 0
+             */
+            problem_count: number;
+            /**
+             * Problems
+             * @default []
+             */
+            problems: components["schemas"]["ContestProblemRowOut"][];
+            /** Server Time */
+            server_time: string;
+            /** Slug */
+            slug: string;
+            /** Standings Open */
+            standings_open: boolean;
+            /** Started At */
+            started_at: string | null;
+            /** Starts At */
+            starts_at: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "published" | "archived";
+            /**
+             * Timing Mode
+             * @enum {string}
+             */
+            timing_mode: "fixed" | "personal";
+            /** Title */
+            title: string;
+            /** @description the student's window; null: a personal contest not started */
+            window: components["schemas"]["WindowOut"] | null;
+        };
+        /** ContestProblemRowOut */
+        ContestProblemRowOut: {
+            after_due: components["schemas"]["AfterDueOut"];
+            /** Available From */
+            available_from: string | null;
+            /** Due At */
+            due_at: string | null;
+            /** Label */
+            label: string;
+            /** Max Score */
+            max_score: string;
+            mine: components["schemas"]["MineOut"];
+            /** Statement Open */
+            statement_open: boolean;
+            /** Titles */
+            titles: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * ContestRowOut
+         * @description A contest in the list; times are UTC with Z, personal_duration in seconds.
+         */
+        ContestRowOut: {
+            /**
+             * Access Mode
+             * @enum {string}
+             */
+            access_mode: "open" | "code" | "groups" | "code_or_groups";
+            /** Ends At */
+            ends_at: string | null;
+            /** Has Access */
+            has_access: boolean;
+            /** Joined */
+            joined: boolean;
+            /** Joined Via */
+            joined_via: ("open" | "code" | "group") | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "full" | "own_results";
+            /** Personal Duration */
+            personal_duration: number | null;
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "before" | "running" | "over";
+            /** Slug */
+            slug: string;
+            /** Standings Open */
+            standings_open: boolean;
+            /** Started At */
+            started_at: string | null;
+            /** Starts At */
+            starts_at: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "published" | "archived";
+            /**
+             * Timing Mode
+             * @enum {string}
+             */
+            timing_mode: "fixed" | "personal";
+            /** Title */
+            title: string;
+            /** @description the student's window; null: a personal contest not started */
+            window: components["schemas"]["WindowOut"] | null;
+        };
         /** EnterBody */
         EnterBody: {
             /**
              * Code
-             * @description the invite code of the contest, if it has one
+             * @description the invite code of the contest, if it has one; spaces, dashes and the letter case do not matter
              */
             code?: string | null;
+        };
+        /** GroupRefOut */
+        GroupRefOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -889,6 +1063,16 @@ export interface components {
             login: string;
             /** Password */
             password: string;
+        };
+        /** MineOut */
+        MineOut: {
+            /**
+             * Best
+             * @description the best points by the current judgements; null: nothing judged yet
+             */
+            best: string | null;
+            /** Submissions */
+            submissions: number;
         };
         /** PasswordBody */
         PasswordBody: {
@@ -967,6 +1151,13 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** WindowOut */
+        WindowOut: {
+            /** End */
+            end: string | null;
+            /** Start */
+            start: string;
         };
         /** QrBody */
         app__auth_api__QrBody: {
@@ -1229,7 +1420,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ContestListOut"];
                 };
             };
         };
@@ -1251,7 +1442,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ContestPageOut"];
                 };
             };
             /** @description Validation Error */
@@ -1286,7 +1477,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ContestPageOut"];
                 };
             };
             /** @description Validation Error */
@@ -1460,7 +1651,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ContestPageOut"];
                 };
             };
             /** @description Validation Error */

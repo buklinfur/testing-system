@@ -1,0 +1,60 @@
+.dialog {
+  width: min(480px, calc(100vw - 2 * var(--space-4)));
+  max-height: calc(100dvh - 2 * var(--space-4));
+  padding: 0;
+  overflow: auto;
+  color: var(--text);
+  background: var(--panel);
+  border: none;
+  border-radius: var(--radius-l);
+  box-shadow: 0 18px 50px rgb(0 20 60 / 45%);
+}
+.dialog::backdrop {
+  background: rgb(10 40 80 / 45%);
+  backdrop-filter: blur(3px);
+}
+/* a glass title bar, like a window of the 2000s */
+.title {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--fs-h3);
+  line-height: 1.3;
+  color: var(--glass-text);
+  border-bottom: 1px solid var(--glass-border);
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 70%) 0%, rgb(255 255 255 / 15%) 50%, transparent 52%),
+    linear-gradient(180deg, var(--glass-solid), var(--glass-solid));
+}
+.body {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+}
+.body p {
+  margin: 0;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4) var(--space-4);
+}
+
+/* a phone: a sheet from the bottom edge, the buttons in full width under the thumb, the action lowest */
+@media (width < 768px) {
+  .dialog {
+    width: 100vw;
+    max-width: 100vw;
+    margin: auto 0 0;
+    border-radius: var(--radius-l) var(--radius-l) 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .actions {
+    flex-direction: column-reverse;
+  }
+  .actions > * {
+    width: 100%;
+  }
+}

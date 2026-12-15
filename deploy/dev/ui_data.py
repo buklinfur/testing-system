@@ -2,9 +2,11 @@
 which loads the environment and starts and stops the internal API and a worker around it:
 
     ui_data.py seed [--refresh-times]
-                         problems, a material, the group ui-class, the contests ui-*, submissions; waits for judging
+                         problems, a material, the group ui-class, the contests ui-*, submissions; waits for judging;
+                         --refresh-times also gives ui-student a not started ui-personal again (a new generation)
     ui_data.py queued    (worker stopped) two submissions of ui-student that stay «queued» until a worker runs
-    ui_data.py needs-worker    exit 0 when something needs a worker (a check, judging), 3 when nothing does
+    ui_data.py needs-worker [--refresh-times]
+                         exit 0 when something needs a worker (a check, judging), 3 when nothing does
 
 Everything is written through the paths an admin and a student use: `judgectl problem import`, `material create`,
 `group create/add`, `contest apply/publish` and `dev_seed --contest` (student.submissions.submit: entering, the
@@ -41,6 +43,9 @@ GROUP, GROUP_MEMBERS = "ui-class", ["ui-student", "dev-student-1", "dev-student-
 MATERIAL = "ui-files-io-howto"
 QUEUED = ("ui-running", "D")  # ui-student's submissions here are left in the queue on purpose (not waited for)
 ME = "ui-student"
+
+PERSONAL = "ui-personal"  # ui-student has not pressed «Начать» here; a start cannot be undone, so it has generations
+OLD_COPY = " (старая копия)"
 
 changed: list = []
 
@@ -123,7 +128,7 @@ def active_judgements() -> int:
                          .join(ContestProblem, ContestProblem.id == Submission.contest_problem_id)
                          .join(Contest, Contest.id == ContestProblem.contest_id)
                          .join(User, User.id == Submission.user_id)
-                         .where(Contest.slug.in_(CONTESTS), Judgement.status.in_(ACTIVE),
+                         .where(Contest.slug.in_(slugs()), Judgement.status.in_(ACTIVE),
                                 ~((Contest.slug == QUEUED[0]) & (ContestProblem.label == QUEUED[1])
                                   & (User.login == ME)))).scalar_one()
 
@@ -230,6 +235,64 @@ def ensure_members() -> None:
 DAY, HOUR = 86400, 3600
 
 
+def generations() -> list:
+    """(number, slug, state) of the generations of ui-personal in the base: ui-personal is 1, ui-personal-rN is N."""
+    import re
+    from sqlalchemy import select
+    from app.models import Contest
+    with db() as s:
+        rows = s.execute(select(Contest.slug, Contest.state).where(Contest.slug.like(f"{PERSONAL}%"))).all()
+    out = []
+    for slug, state in rows:
+        m = re.fullmatch(re.escape(PERSONAL) + r"(?:-r(\d+))?", slug)
+        if m:
+            out.append((int(m.group(1) or 1), slug, getattr(state, "value", state)))
+    return sorted(out)
+
+
+def personal_slug() -> str:
+    """The generation in use: the newest one not archived; when every one is archived, the next (to be created)."""
+    gens = generations()
+    if not gens:
+        return PERSONAL
+    number, slug, state = gens[-1]
+    return slug if state != "archived" else f"{PERSONAL}-r{number + 1}"
+
+
+def actual(name: str) -> str:
+    """The slug in the base of a contest of ui-data (only ui-personal has generations)."""
+    return personal_slug() if name == PERSONAL else name
+
+
+def slugs() -> list:
+    return [actual(name) for name in CONTESTS]
+
+
+def personal_spent() -> bool:
+    """ui-student has pressed «Начать» in the generation in use."""
+    slug = personal_slug()
+    return bool(contest_state(slug)) and started_at(slug, ME) is not None
+
+
+def renew_personal() -> None:
+    """No admin path takes a personal start back (judgectl has none; a table is never edited here): the spent
+    generation is renamed «… (старая копия)» and archived through judgectl, and the next one is created by
+    apply_contests like any new contest."""
+    import json
+    import yaml
+    slug = personal_slug()
+    spec = json.loads(judgectl("contest", "show", slug, "--json"))["spec"]
+    if not spec["title"].endswith(OLD_COPY):
+        spec["title"] = "Витрина: личный таймер" + OLD_COPY
+        with tempfile.TemporaryDirectory(prefix="ui-personal-") as tmp:
+            path = Path(tmp) / f"{slug}.yaml"
+            path.write_text(yaml.safe_dump(spec, allow_unicode=True, sort_keys=False), encoding="utf-8")
+            judgectl("contest", "apply", path)
+    judgectl("contest", "archive", slug)
+    say(f"{slug}: ui-student had started it: archived as an old copy; {personal_slug()} comes instead")
+    changed.append(f"contest {slug} archived")
+
+
 def iso(t) -> str:
     return t.strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -284,12 +347,15 @@ def wanted_times(slug: str, now, current) -> dict:
     return out
 
 
-def contest_file(slug: str, tmp: Path, refresh: bool) -> Path:
-    """The contest file of ui-data with its times: those of the base for a normal run, wanted_times otherwise."""
+def contest_file(name: str, tmp: Path, refresh: bool) -> Path:
+    """The contest file of ui-data with its times: those of the base for a normal run, wanted_times otherwise; the
+    slug is the one in use (a generation of ui-personal)."""
     import json
     from datetime import datetime, timezone
     import yaml
-    spec = yaml.safe_load((DATA / "contests" / f"{slug}.yaml").read_text(encoding="utf-8"))
+    slug = actual(name)
+    spec = yaml.safe_load((DATA / "contests" / f"{name}.yaml").read_text(encoding="utf-8"))
+    spec["slug"] = slug
     current = json.loads(judgectl("contest", "show", slug, "--json"))["spec"] if contest_state(slug) else None
     if current is not None and not refresh:
         times = {k: current[k] for k in ("starts_at", "ends_at", "personal_duration") if current.get(k)}
@@ -297,7 +363,7 @@ def contest_file(slug: str, tmp: Path, refresh: bool) -> Path:
                              for p in current.get("problems") or []}
     else:
         now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
-        times = wanted_times(slug, now, current)
+        times = wanted_times(name, now, current)
     for problem in spec.get("problems") or []:
         problem.update(times["problems"].get(problem["label"], {}))
     spec.update({k: v for k, v in times.items() if k != "problems" and k in spec})
@@ -307,9 +373,11 @@ def contest_file(slug: str, tmp: Path, refresh: bool) -> Path:
 
 
 def apply_contests(refresh: bool = False) -> None:
+    if refresh and personal_spent():
+        renew_personal()
     with tempfile.TemporaryDirectory(prefix="ui-contests-") as tmp:
-        for slug in CONTESTS:
-            apply_one(slug, contest_file(slug, Path(tmp), refresh))
+        for name in CONTESTS:
+            apply_one(actual(name), contest_file(name, Path(tmp), refresh))
 
 
 def apply_one(slug: str, path: Path) -> None:
@@ -339,7 +407,7 @@ def pins() -> list:
             select(Contest.slug, ContestProblem.label, pinned.version, latest)
             .join(ContestProblem, ContestProblem.contest_id == Contest.id)
             .join(pinned, pinned.id == ContestProblem.problem_version_id)
-            .where(Contest.slug.in_(CONTESTS), ContestProblem.hidden.is_(False))).all()]
+            .where(Contest.slug.in_(slugs()), ContestProblem.hidden.is_(False))).all()]
 
 
 def follow_new_versions() -> None:
@@ -441,10 +509,11 @@ def login_of(student: str) -> str:
     return student if not student.isdigit() else f"dev-student-{student}"
 
 
-def send(contest: str, student: str, items: list, label: str = None) -> None:
+def send(name: str, student: str, items: list, label: str = None) -> None:
     """The items the student has not sent yet: their submissions in the contest (with `label`: to that problem) are
     counted, and that many items from the start of the list are taken as sent (the order is fixed), so a run that
     stopped half-way is completed and a finished block is skipped."""
+    contest = actual(name)
     done = count_submissions(contest, login_of(student), label)
     items = items[done:]
     if not items:
@@ -502,10 +571,12 @@ def queued() -> None:
     changed.append("queued submissions")
 
 
-def needs_worker() -> list:
+def needs_worker(refresh: bool = False) -> list:
     """What would need a worker (a check of a new version, judging): nothing - the run goes without one, and the
     submissions left in the queue stay there. Uses the dry runs of judgectl and the same counts as seed."""
     reasons = []
+    if refresh and personal_spent():  # a new generation of ui-personal brings its submissions
+        reasons.append(f"a new generation of {PERSONAL}")
     with tempfile.TemporaryDirectory(prefix="ui-packages-") as tmp:
         for directory in packages(Path(tmp)):
             if "already exists" not in judgectl("problem", "import", directory, "--dry-run"):
@@ -513,14 +584,14 @@ def needs_worker() -> list:
     for slug in EXAMPLE_PROBLEMS + UI_PROBLEMS:
         if getattr(latest_status(slug), "value", None) == "pending_check":
             reasons.append(f"check of {slug}")
-    for slug in CONTESTS:  # a contest to create brings submissions (counted below); times need no worker
+    for slug in slugs():  # a contest to create brings submissions (counted below); times need no worker
         if not contest_state(slug):
             reasons.append(f"contest {slug}")
     if any(newest is not None and newest != version for _c, _l, version, newest in pins()):
         reasons.append("a new version to pin")
     with tempfile.TemporaryDirectory(prefix="ui-data-") as tmp:
         for contest, student, items in plan(Path(tmp)):
-            if count_submissions(contest, login_of(student)) < len(items):
+            if count_submissions(actual(contest), login_of(student)) < len(items):
                 reasons.append(f"submissions {contest} {login_of(student)}")
     if active_judgements():
         reasons.append("submissions waiting for judging")
@@ -541,7 +612,7 @@ def main(argv: list) -> int:
     elif step == "queued":
         queued()
     elif step == "needs-worker":
-        reasons = needs_worker()
+        reasons = needs_worker(refresh="--refresh-times" in argv[1:])
         say("a worker is needed: " + "; ".join(reasons) if reasons else "no worker needed")
         return 0 if reasons else 3
     else:

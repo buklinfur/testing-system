@@ -1,6 +1,34 @@
 {
   "components": {
     "schemas": {
+      "AfterDueOut": {
+        "additionalProperties": false,
+        "properties": {
+          "statement": {
+            "enum": [
+              "visible",
+              "hidden"
+            ],
+            "title": "Statement",
+            "type": "string"
+          },
+          "submit": {
+            "enum": [
+              "no",
+              "late",
+              "yes"
+            ],
+            "title": "Submit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "statement",
+          "submit"
+        ],
+        "title": "AfterDueOut",
+        "type": "object"
+      },
       "CommentBody": {
         "additionalProperties": false,
         "description": "Markdown, at most 4000 characters (comment_too_long); the generous limit here only guards the parser.",
@@ -17,6 +45,450 @@
         "title": "CommentBody",
         "type": "object"
       },
+      "ContestListOut": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ContestRowOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "server_time": {
+            "title": "Server Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "server_time"
+        ],
+        "title": "ContestListOut",
+        "type": "object"
+      },
+      "ContestPageOut": {
+        "additionalProperties": false,
+        "description": "The row and server_time; the rest only with mode full. problems is empty before the student's time begins\n(problem_count says how many). entered only in the answer to enter.",
+        "properties": {
+          "access_mode": {
+            "enum": [
+              "open",
+              "code",
+              "groups",
+              "code_or_groups"
+            ],
+            "title": "Access Mode",
+            "type": "string"
+          },
+          "description_md": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Md"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "entered": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ok",
+                  "rejoin_with_code"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entered"
+          },
+          "groups": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/GroupRefOut"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "has_access": {
+            "title": "Has Access",
+            "type": "boolean"
+          },
+          "joined": {
+            "title": "Joined",
+            "type": "boolean"
+          },
+          "joined_via": {
+            "anyOf": [
+              {
+                "enum": [
+                  "open",
+                  "code",
+                  "group"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Joined Via"
+          },
+          "mode": {
+            "enum": [
+              "full",
+              "own_results"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "personal_duration": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Personal Duration"
+          },
+          "phase": {
+            "enum": [
+              "before",
+              "running",
+              "over"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "problem_count": {
+            "default": 0,
+            "title": "Problem Count",
+            "type": "integer"
+          },
+          "problems": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ContestProblemRowOut"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "server_time": {
+            "title": "Server Time",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "standings_open": {
+            "title": "Standings Open",
+            "type": "boolean"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "starts_at": {
+            "title": "Starts At",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "published",
+              "archived"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "timing_mode": {
+            "enum": [
+              "fixed",
+              "personal"
+            ],
+            "title": "Timing Mode",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "window": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WindowOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the student's window; null: a personal contest not started"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "mode",
+          "phase",
+          "state",
+          "starts_at",
+          "ends_at",
+          "timing_mode",
+          "personal_duration",
+          "access_mode",
+          "has_access",
+          "joined",
+          "joined_via",
+          "started_at",
+          "window",
+          "standings_open",
+          "server_time"
+        ],
+        "title": "ContestPageOut",
+        "type": "object"
+      },
+      "ContestProblemRowOut": {
+        "additionalProperties": false,
+        "properties": {
+          "after_due": {
+            "$ref": "#/components/schemas/AfterDueOut"
+          },
+          "available_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available From"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "max_score": {
+            "title": "Max Score",
+            "type": "string"
+          },
+          "mine": {
+            "$ref": "#/components/schemas/MineOut"
+          },
+          "statement_open": {
+            "title": "Statement Open",
+            "type": "boolean"
+          },
+          "titles": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Titles",
+            "type": "object"
+          }
+        },
+        "required": [
+          "label",
+          "titles",
+          "max_score",
+          "available_from",
+          "due_at",
+          "after_due",
+          "statement_open",
+          "mine"
+        ],
+        "title": "ContestProblemRowOut",
+        "type": "object"
+      },
+      "ContestRowOut": {
+        "additionalProperties": false,
+        "description": "A contest in the list; times are UTC with Z, personal_duration in seconds.",
+        "properties": {
+          "access_mode": {
+            "enum": [
+              "open",
+              "code",
+              "groups",
+              "code_or_groups"
+            ],
+            "title": "Access Mode",
+            "type": "string"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "has_access": {
+            "title": "Has Access",
+            "type": "boolean"
+          },
+          "joined": {
+            "title": "Joined",
+            "type": "boolean"
+          },
+          "joined_via": {
+            "anyOf": [
+              {
+                "enum": [
+                  "open",
+                  "code",
+                  "group"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Joined Via"
+          },
+          "mode": {
+            "enum": [
+              "full",
+              "own_results"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "personal_duration": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Personal Duration"
+          },
+          "phase": {
+            "enum": [
+              "before",
+              "running",
+              "over"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "standings_open": {
+            "title": "Standings Open",
+            "type": "boolean"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "starts_at": {
+            "title": "Starts At",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "published",
+              "archived"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "timing_mode": {
+            "enum": [
+              "fixed",
+              "personal"
+            ],
+            "title": "Timing Mode",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "window": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WindowOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the student's window; null: a personal contest not started"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "mode",
+          "phase",
+          "state",
+          "starts_at",
+          "ends_at",
+          "timing_mode",
+          "personal_duration",
+          "access_mode",
+          "has_access",
+          "joined",
+          "joined_via",
+          "started_at",
+          "window",
+          "standings_open"
+        ],
+        "title": "ContestRowOut",
+        "type": "object"
+      },
       "EnterBody": {
         "additionalProperties": false,
         "properties": {
@@ -30,11 +502,30 @@
                 "type": "null"
               }
             ],
-            "description": "the invite code of the contest, if it has one",
+            "description": "the invite code of the contest, if it has one; spaces, dashes and the letter case do not matter",
             "title": "Code"
           }
         },
         "title": "EnterBody",
+        "type": "object"
+      },
+      "GroupRefOut": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "GroupRefOut",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -204,6 +695,33 @@
           "password"
         ],
         "title": "LoginBody",
+        "type": "object"
+      },
+      "MineOut": {
+        "additionalProperties": false,
+        "properties": {
+          "best": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the best points by the current judgements; null: nothing judged yet",
+            "title": "Best"
+          },
+          "submissions": {
+            "title": "Submissions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "submissions",
+          "best"
+        ],
+        "title": "MineOut",
         "type": "object"
       },
       "PasswordBody": {
@@ -420,6 +938,32 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "WindowOut": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "WindowOut",
         "type": "object"
       },
       "app__auth_api__QrBody": {
@@ -713,7 +1257,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ContestListOut"
+                }
               }
             },
             "description": "Successful Response"
@@ -743,7 +1289,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ContestPageOut"
+                }
               }
             },
             "description": "Successful Response"
@@ -800,7 +1348,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ContestPageOut"
+                }
               }
             },
             "description": "Successful Response"
@@ -1129,7 +1679,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ContestPageOut"
+                }
               }
             },
             "description": "Successful Response"

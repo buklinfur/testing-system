@@ -2,10 +2,11 @@
 leaderboard (docs/STUDENT_API.md §6). The services are app/student/contests.py and standings.py."""
 from __future__ import annotations
 
-from typing import Optional
+from datetime import timedelta
+from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, ConfigDict, Field, StrictStr
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StrictStr
 from sqlalchemy.orm import Session
 
 from ..auth_api import Current, client_ip, get_db, now
@@ -22,28 +23,111 @@ router = APIRouter()
 
 class EnterBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    code: Optional[StrictStr] = Field(None, max_length=64, description="the invite code of the contest, if it has one")
+    code: Optional[StrictStr] = Field(None, max_length=64, description="the invite code of the contest, if it has one; "
+                                      "spaces, dashes and the letter case do not matter")
 
 
-@router.get("/contests")
-def list_contests(request: Request, db: Session = Depends(get_db), cur: Current = Depends(student_session)):
+class Strict(BaseModel):
+    """Answers: a key the model does not know is an error (500 and a failing test), never dropped quietly."""
+    model_config = ConfigDict(extra="forbid")
+
+
+# a duration as the JSON of FastAPI has always given it: seconds (plain() leaves timedelta as it is)
+Seconds = Annotated[float, BeforeValidator(lambda v: v.total_seconds() if isinstance(v, timedelta) else v)]
+
+
+class WindowOut(Strict):
+    start: str
+    end: Optional[str]
+
+
+class ContestRowOut(Strict):
+    """A contest in the list; times are UTC with Z, personal_duration in seconds."""
+    slug: str
+    title: str
+    mode: Literal["full", "own_results"]
+    phase: Literal["before", "running", "over"]
+    state: Literal["published", "archived"]
+    starts_at: str
+    ends_at: Optional[str]
+    timing_mode: Literal["fixed", "personal"]
+    personal_duration: Optional[Seconds]
+    access_mode: Literal["open", "code", "groups", "code_or_groups"]
+    has_access: bool
+    joined: bool
+    joined_via: Optional[Literal["open", "code", "group"]]
+    started_at: Optional[str]
+    window: Optional[WindowOut] = Field(description="the student's window; null: a personal contest not started")
+    standings_open: bool
+
+
+class ContestListOut(Strict):
+    items: list[ContestRowOut]
+    server_time: str
+
+
+class GroupRefOut(Strict):
+    id: int
+    name: str
+
+
+class AfterDueOut(Strict):
+    statement: Literal["visible", "hidden"]
+    submit: Literal["no", "late", "yes"]
+
+
+class MineOut(Strict):
+    submissions: int
+    best: Optional[str] = Field(description="the best points by the current judgements; null: nothing judged yet")
+
+
+class ContestProblemRowOut(Strict):
+    label: str
+    titles: dict[str, str]
+    max_score: str
+    available_from: Optional[str]
+    due_at: Optional[str]
+    after_due: AfterDueOut
+    statement_open: bool
+    mine: MineOut
+
+
+class ContestPageOut(ContestRowOut):
+    """The row and server_time; the rest only with mode full. problems is empty before the student's time begins
+    (problem_count says how many). entered only in the answer to enter."""
+    server_time: str
+    description_md: Optional[str] = None
+    groups: list[GroupRefOut] = []
+    problem_count: int = 0
+    problems: list[ContestProblemRowOut] = []
+    entered: Optional[Literal["ok", "rejoin_with_code"]] = None
+
+
+PAGE = {"response_model": ContestPageOut, "response_model_exclude_unset": True}
+
+
+@router.get("/contests", response_model=ContestListOut)
+def list_contests(request: Request, db: Session = Depends(get_db),
+                  cur: Current = Depends(student_session)) -> ContestListOut:
     """Contests the student sees (mode full) or took part in (mode own_results), newest start first."""
-    return plain({"items": sc.my_contests(db, cur.user, now(request)), "server_time": now(request)})
+    return ContestListOut.model_validate(plain({"items": sc.my_contests(db, cur.user, now(request)),
+                                                "server_time": now(request)}))
 
 
-@router.get("/contests/{slug}")
-def get_contest(slug: Slug, request: Request, db: Session = Depends(get_db), cur: Current = Depends(student_session)):
+@router.get("/contests/{slug}", **PAGE)
+def get_contest(slug: Slug, request: Request, db: Session = Depends(get_db),
+                cur: Current = Depends(student_session)) -> ContestPageOut:
     """The page of a contest with server_time; before the student's time begins the problems are not named (an empty
     list and problem_count). 404 contest_not_found: a draft, a contest of other groups, no such contest."""
     try:
-        return plain(sc.contest_view(db, cur.user, slug, now(request)))
+        return ContestPageOut.model_validate(plain(sc.contest_view(db, cur.user, slug, now(request))))
     except StudentError as exc:
         raise refused(exc) from exc
 
 
-@router.post("/contests/{slug}/enter")
+@router.post("/contests/{slug}/enter", **PAGE)
 def enter_contest(slug: Slug, request: Request, body: Optional[EnterBody] = None, db: Session = Depends(get_db),
-                  cur: Current = Depends(student_session)):
+                  cur: Current = Depends(student_session)) -> ContestPageOut:
     """Enter a contest ({code} for a contest with an invite code). Every attempt is recorded, right or wrong; at most
     JUDGE_ENTER_RATE in 10 minutes (429 rate_limited with Retry-After, not recorded). The contest page with
     `entered`: ok | rejoin_with_code."""
@@ -59,11 +143,12 @@ def enter_contest(slug: Slug, request: Request, body: Optional[EnterBody] = None
         raise refused(StudentError(outcome.code))
     page = sc.contest_view(db, cur.user, slug, at)
     page["entered"] = outcome.code
-    return plain(page)
+    return ContestPageOut.model_validate(plain(page))
 
 
-@router.post("/contests/{slug}/start")
-def start_contest(slug: Slug, request: Request, db: Session = Depends(get_db), cur: Current = Depends(student_session)):
+@router.post("/contests/{slug}/start", **PAGE)
+def start_contest(slug: Slug, request: Request, db: Session = Depends(get_db),
+                  cur: Current = Depends(student_session)) -> ContestPageOut:
     """The personal start («Начать») of a contest with timing personal: once, with access. The contest page."""
     at = now(request)
     try:
@@ -72,7 +157,7 @@ def start_contest(slug: Slug, request: Request, db: Session = Depends(get_db), c
         db.rollback()
         raise refused(exc) from exc
     db.commit()
-    return plain(sc.contest_view(db, cur.user, slug, at))
+    return ContestPageOut.model_validate(plain(sc.contest_view(db, cur.user, slug, at)))
 
 
 @router.get("/contests/{slug}/standings")

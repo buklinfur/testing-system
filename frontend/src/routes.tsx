@@ -38,7 +38,7 @@ function NotFound() {
   );
 }
 
-const student = (name: "ContestsPage" | "FeedPage" | "WorksPage" | "MaterialsPage") => async () => ({
+const student = (name: "ContestStubPage" | "FeedPage" | "WorksPage" | "MaterialsPage") => async () => ({
   Component: (await import("./student/pages.tsx"))[name],
 });
 
@@ -54,7 +54,11 @@ export const routes: RouteObject[] = [
       {
         element: <RoleGate area="student" />,
         children: [
-          { path: "contests", lazy: student("ContestsPage") },
+          {
+            path: "contests",
+            lazy: async () => ({ Component: (await import("./student/contests/ContestsPage.tsx")).ContestsPage }),
+          },
+          { path: "contests/:slug", lazy: student("ContestStubPage") },
           { path: "feed", lazy: student("FeedPage") },
           { path: "works", lazy: student("WorksPage") },
           { path: "materials", lazy: student("MaterialsPage") },

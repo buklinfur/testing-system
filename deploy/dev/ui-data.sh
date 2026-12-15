@@ -2,7 +2,9 @@
 # Development only: the data of the web UI screens on judge_test (docs/DEVELOPMENT.md §1), idempotent:
 #   deploy/dev/ui-data.sh [--refresh-times]
 # --refresh-times: the times of the contests ui-* again relative to now, each in its intended state (running, upcoming,
-# over, personal window open / ended); without it the times in the base are kept and a run changes nothing.
+# over, personal window open / ended); without it the times in the base are kept and a run changes nothing. If
+# ui-student has pressed «Начать» in ui-personal, that generation is archived as an old copy and the next one
+# (ui-personal-r2, -r3, ...) is created not started: no admin path takes a start back.
 # Needs the dev stack stopped. A worker (with its internal API) is started, and stopped by PID, only when something
 # needs one (ui_data.py needs-worker: a new problem version, a contest change, missing submissions, judging left):
 # 1. deploy/dev/ui_data.py seed - problems, a material, the group ui-class, the contests ui-*, their
@@ -29,7 +31,7 @@ export JUDGE_DEV=1 JUDGE_SUBMIT_RATE_PER_MIN=0 JUDGE_PUBLIC_ORIGIN=http://localh
 
 PY="$ROOT/.venv/bin/python"
 NEED=0
-"$PY" "$ROOT/deploy/dev/ui_data.py" needs-worker || NEED=$?
+"$PY" "$ROOT/deploy/dev/ui_data.py" needs-worker "$@" || NEED=$?
 case $NEED in
   0) "$STACK" start internal worker
      trap '"$STACK" stop' EXIT
